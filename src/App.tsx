@@ -1,6 +1,7 @@
 import { LevelPicker } from './components/LevelPicker.tsx';
 import { Playback } from './components/Playback.tsx';
 import { ScenarioPicker } from './components/ScenarioPicker.tsx';
+import { Timeline } from './components/Timeline.tsx';
 import { useLabStore } from './store/useLabStore.ts';
 
 export default function App() {
@@ -20,6 +21,7 @@ export default function App() {
           </div>
           <LevelPicker />
           <Playback />
+          <Timeline />
         </main>
       </div>
     </div>
