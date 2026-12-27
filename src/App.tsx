@@ -1,6 +1,7 @@
 import { LevelPicker } from './components/LevelPicker.tsx';
 import { Playback } from './components/Playback.tsx';
 import { ScenarioPicker } from './components/ScenarioPicker.tsx';
+import { StoryFeed } from './components/StoryFeed.tsx';
 import { Timeline } from './components/Timeline.tsx';
 import { useLabStore } from './store/useLabStore.ts';
 
@@ -12,7 +13,7 @@ export default function App() {
       <header className="flex items-center justify-between gap-4 py-4">
         <h1 className="text-lg font-semibold tracking-tight">LockLab</h1>
       </header>
-      <div className="grid gap-6 lg:grid-cols-[208px_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-[208px_minmax(0,1fr)] xl:grid-cols-[208px_minmax(0,1fr)_380px]">
         <ScenarioPicker />
         <main className="flex min-w-0 flex-col gap-5">
           <div>
@@ -23,6 +24,9 @@ export default function App() {
           <Playback />
           <Timeline />
         </main>
+        <aside className="flex min-w-0 flex-col gap-6 lg:col-start-2 xl:col-start-auto">
+          <StoryFeed />
+        </aside>
       </div>
     </div>
   );
