@@ -8,7 +8,7 @@ It runs a small transaction engine in the browser: row versions, locks, a lock q
 
 ## Run it
 
-Needs Node 22.12 or newer.
+Needs Node 24, or Node 22 from version 22.12.
 
 ```bash
 npm install
@@ -33,11 +33,11 @@ Keys: left and right arrows step, space plays.
 | Dirty read | breaks | safe | safe | safe |
 | Non-repeatable read | breaks | breaks | safe | safe |
 | Phantom read | breaks | breaks | safe | safe |
-| Lost update | breaks | breaks | safe, one retries | safe, one retries |
-| Write skew | breaks | breaks | breaks | safe, one retries |
-| Deadlock | one retries | one retries | one retries | one retries |
+| Lost update | breaks | breaks | safe, one rolled back | safe, one rolled back |
+| Write skew | breaks | breaks | breaks | safe, one rolled back |
+| Deadlock | one rolled back | one rolled back | one rolled back | one rolled back |
 
-This table is checked by the tests.
+This table is checked by the tests. LockLab does not retry a transaction that was rolled back. A real app would run it again.
 
 ## Where it differs from PostgreSQL
 
