@@ -1,0 +1,98 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const open = (page: Page, title: string) => page.getByRole('navigation').getByRole('button', { name: title }).click();
+const level = (page: Page, name: string) => page.getByText(name, { exact: true }).click();
+const runAll = (page: Page) => page.getByRole('button', { name: 'Run to the end' }).click();
+
+// Any error in the page fails the test, even if everything looks fine on screen.
+let errors: string[] = [];
+test.beforeEach(async ({ page }) => {
+  errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.goto('/');
+});
+test.afterEach(() => expect(errors).toEqual([]));
+
+test('write skew empties the hospital, and SERIALIZABLE saves it', async ({ page }) => {
+  await open(page, 'The empty hospital');
+  await level(page, 'Repeatable read');
+  await runAll(page);
+  await expect(page.getByText('Rule broken:')).toBeVisible();
+  await expect(page.getByText('0 on call')).toBeVisible();
+
+  await level(page, 'Serializable');   // stays at the end, so the new ending shows right away
+  await expect(page.getByText('Rule held:')).toBeVisible();
+  await expect(page.getByText('T2 got rolled back.', { exact: false }).first()).toBeVisible();
+});
+
+test('stepping back undoes a step', async ({ page }) => {
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await expect(page.getByText('T1 writes wallet = 5000')).toBeVisible();
+  await page.getByRole('button', { name: 'Step back' }).click();
+  await expect(page.getByText('T1 writes wallet = 5000')).toHaveCount(0);
+});
+
+test('arrow keys step through time', async ({ page }) => {
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByText('1 of 7')).toBeVisible();
+});
+
+test('locking the read fixes the double spend in every order', async ({ page }) => {
+  await open(page, 'double spend');
+  await page.getByRole('button', { name: 'Edit steps' }).click();
+  for (const position of [3, 4]) {
+    await page.getByRole('button', { name: `Edit step ${position}` }).click();
+    await page.getByLabel('What it does').selectOption('Read a row and lock it');
+    await page.getByRole('button', { name: 'Save step' }).click();
+  }
+  await expect(page.getByText('FOR UPDATE')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Try every order' }).click();
+  await expect(page.getByText('The rule held in all 252 possible orders.')).toBeVisible();
+  await expect(page.getByText('Solved')).toHaveCount(1);
+});
+
+test('the form explains what is wrong instead of saving nonsense', async ({ page }) => {
+  await page.getByRole('button', { name: 'Edit steps' }).click();
+  await page.getByRole('button', { name: 'Edit step 2' }).click();
+  await page.getByLabel('Number', { exact: true }).fill('lots');
+  await page.getByRole('button', { name: 'Save step' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Use whole numbers up to a billion.');
+});
+
+test('a copied link opens the same edited lab in a fresh browser', async ({ page, context, browser, baseURL }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page, 'The hallway standoff');
+  await level(page, 'Serializable');
+  await page.getByRole('button', { name: 'Edit steps' }).click();
+  await page.getByRole('button', { name: 'Delete step 8' }).click();
+  await page.getByRole('button', { name: 'Copy link' }).click();
+  await expect(page.getByText('Link copied')).toBeVisible();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link.startsWith(baseURL!)).toBe(true);
+
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(link);
+  await expect(other.getByRole('heading', { name: 'The hallway standoff' })).toBeVisible();
+  await expect(other.getByRole('radio', { name: 'Serializable' })).toBeChecked();
+  await expect(other.getByLabel('Timeline').getByText('COMMIT')).toHaveCount(1);
+});
+
+test('a damaged link says so and still shows a working lab', async ({ page }) => {
+  await page.goto('/#lab=oops');
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('That link is damaged');
+  await runAll(page);
+  await expect(page.getByText('Rule broken:')).toBeVisible();
+});
+
+test('nothing sticks out sideways', async ({ page }) => {
+  for (const title of ['The row from nowhere', 'The hallway standoff']) {
+    await open(page, title);
+    await runAll(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+});
