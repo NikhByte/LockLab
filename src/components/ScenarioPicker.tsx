@@ -19,7 +19,7 @@ export function ScenarioPicker() {
               className="w-full rounded-lg px-3 py-2 text-left hover:bg-surface aria-[current]:bg-surface aria-[current]:shadow-sm"
             >
               <span className="block font-medium whitespace-nowrap">{sc.title}</span>
-              <span className="block text-[13px] text-muted">{ANOMALIES[sc.bug].name}{solved.some((k) => k.startsWith(`${sc.id}:`)) && ', fixed'}</span>
+              <span className="block text-xs text-muted">{ANOMALIES[sc.bug].name}{solved.some((k) => k.startsWith(`${sc.id}:`)) && ', fixed'}</span>
             </button>
           </li>
         ))}

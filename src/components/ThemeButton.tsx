@@ -19,7 +19,7 @@ export function ThemeButton() {
   };
 
   return (
-    <button type="button" onClick={flip} className="h-9 rounded-lg px-3 text-sm font-medium hover:bg-sunken">
+    <button type="button" onClick={flip} className="btn btn-bare">
       {next === 'dark' ? 'Dark mode' : 'Light mode'}
     </button>
   );

@@ -63,13 +63,13 @@ export function FixPanel() {
       </p>
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button type="button" onClick={check} className="h-10 rounded-lg bg-ink px-4 font-medium text-bg hover:opacity-90">Try every order</button>
+        <button type="button" onClick={check} className="btn btn-line">Try every order</button>
         <div role="status" className="min-w-0 flex-1 basis-72 text-sm">
           {fresh && <>
             <ReportText report={fresh.report} />
             {fresh.verdict && <p className={`font-medium ${fresh.verdict.won ? 'text-good' : ''}`}>{fresh.verdict.text}</p>}
             {fresh.report.example && (
-              <button type="button" className="underline underline-offset-2" onClick={() => setSteps(fresh.report.example!)}>Show me an order that breaks it</button>
+              <button type="button" className="link" onClick={() => setSteps(fresh.report.example!)}>Show me an order that breaks it</button>
             )}
           </>}
         </div>
@@ -85,7 +85,7 @@ export function FixPanel() {
           <details className="mt-2 text-sm">
             <summary className="font-medium">Give me a hint</summary>
             <p className="mt-1">{rewrite.hint}</p>
-            <button type="button" className="mt-1 underline underline-offset-2" onClick={() => load(scenario.id, rewrite.level, rewrite.solution)}>
+            <button type="button" className="link" onClick={() => load(scenario.id, rewrite.level, rewrite.solution)}>
               Show me one answer
             </button>
           </details>

@@ -10,7 +10,7 @@ function Row({ lock, waiting, verb }: { lock: Lock; waiting?: boolean; verb: str
       <TxTag id={lock.tx} />
       <span>{verb}</span>
       <span><b className="font-mono font-semibold">{lock.mode}</b> <span className="text-muted">({WORD[lock.mode]})</span></span>
-      <span className="ml-auto truncate font-mono text-[13px]">{lock.key}</span>
+      <span className="ml-auto truncate font-mono text-xs">{lock.key}</span>
     </li>
   );
 }

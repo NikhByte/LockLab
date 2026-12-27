@@ -3,7 +3,7 @@ import { useLabStore } from '../store/useLabStore.ts';
 import { Icon } from './Icon.tsx';
 
 const STEP_MS = 1100;
-const quiet = 'grid size-10 place-items-center rounded-lg hover:bg-sunken';
+const quiet = 'btn btn-icon btn-bare';
 
 export function Playback() {
   const { cursor, playing, forward, back, reset, goTo, togglePlay, tick } = useLabStore();
@@ -29,15 +29,15 @@ export function Playback() {
         <button type="button" className={quiet} onClick={() => goTo(last)} disabled={atEnd} aria-label="Run to the end" title="Run to the end"><Icon name="end" /></button>
       </div>
       <button type="button" onClick={forward} disabled={atEnd}
-        className="flex h-10 items-center gap-1 rounded-lg bg-ink pr-2.5 pl-4 font-medium text-bg hover:opacity-90">
+        className="btn btn-main">
         Next step <Icon name="forward" />
       </button>
-      <label className="flex min-w-40 flex-1 items-center gap-3 px-2 text-[13px] text-muted">
+      <label className="flex min-w-40 flex-1 items-center gap-3 px-2 text-xs text-muted">
         <input type="range" min={0} max={last} value={cursor} onChange={(e) => goTo(Number(e.target.value))}
           className="w-full accent-ink" aria-label="Move through time" />
         <span className="shrink-0 tabular-nums">{cursor} of {last}</span>
       </label>
-      <span className="hidden pr-2 text-[13px] text-muted 2xl:block">← → to step, space to play</span>
+      <span className="hidden pr-2 text-xs text-muted 2xl:block">← → to step, space to play</span>
     </div>
   );
 }

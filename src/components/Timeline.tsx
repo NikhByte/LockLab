@@ -29,8 +29,6 @@ function LaneHeader({ id, now, waitsFor }: { id: TxId; now: EngineState; waitsFo
   );
 }
 
-const link = 'flex h-8 items-center gap-1 rounded-md px-2 text-sm hover:bg-sunken';
-
 export function Timeline() {
   const steps = useLabStore((s) => s.steps);
   const setSteps = useLabStore((s) => s.setSteps);
@@ -76,9 +74,9 @@ export function Timeline() {
       <div className="mb-3 flex flex-wrap items-center gap-1">
         <h3 className="mr-auto font-medium">Steps</h3>
         {steps !== scenario.steps && (
-          <button type="button" className={link} onClick={() => { setSteps(scenario.steps); setOpenId(null); }}>Undo all changes</button>
+          <button type="button" className="btn btn-bare" onClick={() => { setSteps(scenario.steps); setOpenId(null); }}>Undo all changes</button>
         )}
-        <button type="button" className={link} aria-pressed={editing} onClick={() => { setEditing(!editing); setOpenId(null); }}>
+        <button type="button" className="btn btn-bare" aria-pressed={editing} onClick={() => { setEditing(!editing); setOpenId(null); }}>
           {!editing && <Icon name="edit" />} {editing ? 'Done editing' : 'Edit steps'}
         </button>
       </div>
@@ -115,12 +113,12 @@ export function Timeline() {
       {editing && (
         <div className="mt-3 flex flex-wrap items-center gap-1 lg:pl-9">
           {lanes.map((id) => (
-            <button key={id} type="button" className={link} disabled={full} onClick={() => add(id)}><Icon name="add" /> Step for {id}</button>
+            <button key={id} type="button" className="btn btn-bare" disabled={full} onClick={() => add(id)}><Icon name="add" /> Step for {id}</button>
           ))}
           {missing.slice(0, 1).map((id) => (
-            <button key={id} type="button" className={link} disabled={full} onClick={() => setSteps(addTransaction(steps, id))}><Icon name="add" /> Transaction {id}</button>
+            <button key={id} type="button" className="btn btn-bare" disabled={full} onClick={() => setSteps(addTransaction(steps, id))}><Icon name="add" /> Transaction {id}</button>
           ))}
-          {full && <span className="text-[13px] text-muted">That's the limit of {MAX_STEPS} steps.</span>}
+          {full && <span className="text-xs text-muted">That's the limit of {MAX_STEPS} steps.</span>}
         </div>
       )}
     </section>

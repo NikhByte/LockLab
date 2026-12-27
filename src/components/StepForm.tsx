@@ -11,11 +11,9 @@ type Props = {
   onCancel: () => void;
 };
 
-const box = 'h-9 w-full rounded-md border border-line bg-bg px-2 font-mono text-[13px]';
-
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="block min-w-0 text-[13px]">
+    <label className="block min-w-0 text-sm">
       <span className="mb-0.5 block text-muted">{label}</span>
       {children}
     </label>
@@ -29,7 +27,7 @@ export function StepForm({ step, rowNames, groups, savedNames, onSave, onCancel 
 
   const set = (change: Partial<OpForm>) => { setForm((f) => ({ ...f, ...change })); setError(''); };
   const text = (field: keyof OpForm, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <input className={box} value={form[field]} onChange={(e) => set({ [field]: e.target.value })} autoComplete="off" spellCheck={false} {...extra} />
+    <input className="field font-mono" value={form[field]} onChange={(e) => set({ [field]: e.target.value })} autoComplete="off" spellCheck={false} {...extra} />
   );
   const number = (field: keyof OpForm, extra = {}) => text(field, { inputMode: 'numeric', ...extra });
   const row = <Field label="Row">{text('key', { list: listId })}</Field>;
@@ -47,7 +45,7 @@ export function StepForm({ step, rowNames, groups, savedNames, onSave, onCancel 
       <div className="grid grid-cols-2 gap-2">
         <div className="col-span-2">
           <Field label="What it does">
-            <select className={box} value={form.kind} onChange={(e) => set({ kind: e.target.value as Kind })}>
+            <select className="field" value={form.kind} onChange={(e) => set({ kind: e.target.value as Kind })}>
               {KINDS.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
             </select>
           </Field>
@@ -60,7 +58,7 @@ export function StepForm({ step, rowNames, groups, savedNames, onSave, onCancel 
 
         {form.kind === 'RANGE_READ' && <>
           <Field label="Group">
-            <select className={box} value={form.prefix} onChange={(e) => set({ prefix: e.target.value })}>
+            <select className="field" value={form.prefix} onChange={(e) => set({ prefix: e.target.value })}>
               {[...new Set(['', form.prefix, ...groups])].map((g) => <option key={g} value={g}>{g || 'Pick one'}</option>)}
             </select>
           </Field>
@@ -71,14 +69,14 @@ export function StepForm({ step, rowNames, groups, savedNames, onSave, onCancel 
         {form.kind === 'WRITE' && <>
           <div className="col-span-2">{row}</div>
           <Field label="New value">
-            <select className={box} value={form.valueFrom} onChange={(e) => set({ valueFrom: e.target.value })}>
+            <select className="field" value={form.valueFrom} onChange={(e) => set({ valueFrom: e.target.value })}>
               <option value="">a number</option>
               {names(form.valueFrom).map((n) => <option key={n} value={n}>{n} plus</option>)}
             </select>
           </Field>
           <Field label={form.valueFrom ? 'Add (or -subtract)' : 'Number'}>{number('value')}</Field>
           <Field label="Run it">
-            <select className={box} value={form.guardNote} onChange={(e) => set({ guardNote: e.target.value })}>
+            <select className="field" value={form.guardNote} onChange={(e) => set({ guardNote: e.target.value })}>
               <option value="">always</option>
               {names(form.guardNote).map((n) => <option key={n} value={n}>only if {n} is</option>)}
             </select>
@@ -95,10 +93,10 @@ export function StepForm({ step, rowNames, groups, savedNames, onSave, onCancel 
       </div>
 
       <datalist id={listId}>{rowNames.map((n) => <option key={n} value={n} />)}</datalist>
-      {error && <p role="alert" className="mt-2 text-[13px] text-bad">{error}</p>}
-      <div className="mt-3 flex gap-2 text-sm">
-        <button type="submit" className="h-8 rounded-md bg-ink px-3 font-medium text-bg hover:opacity-90">Save step</button>
-        <button type="button" onClick={onCancel} className="h-8 rounded-md px-3 hover:bg-sunken">Cancel</button>
+      {error && <p role="alert" className="mt-2 text-sm font-medium text-bad">{error}</p>}
+      <div className="mt-3 flex gap-2">
+        <button type="submit" className="btn btn-line">Save step</button>
+        <button type="button" onClick={onCancel} className="btn btn-bare">Cancel</button>
       </div>
     </form>
   );

@@ -40,13 +40,13 @@ export function StepCard({ step, line, status, isCurrent, waitsFor, flags, actio
       <div className="flex items-start gap-2">
         <span className="lg:hidden"><TxTag id={step.tx} /></span>
         <div className={`min-w-0 flex-1 ${status === 'dropped' ? 'line-through' : ''}`}>
-          {line.guard && <div className="font-mono text-[13px] leading-5 text-muted">{line.guard}</div>}
+          {line.guard && <div className="font-mono text-xs leading-5 text-muted">{line.guard}</div>}
           <SqlText sql={line.sql} />
           {line.saves && <div className="font-mono text-xs leading-5 text-muted">saved as {line.saves}</div>}
         </div>
       </div>
       {(note || flags.length > 0) && (
-        <div className="mt-1 flex flex-wrap gap-x-3 text-[13px] font-medium">
+        <div className="mt-1 flex flex-wrap gap-x-3 text-xs font-medium">
           {note && <span className={status === 'waiting' ? 'text-tx' : status === 'killed' ? 'text-bad' : 'text-muted'}>{note}</span>}
           {flags.map((f) => <span key={f} className="text-bad">{ANOMALIES[f].name}</span>)}
         </div>

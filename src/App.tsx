@@ -31,7 +31,7 @@ export default function App({ linkBrokenAtStart }: { linkBrokenAtStart: boolean 
       {linkBroken && (
         <p role="alert" className="mb-4 flex items-center justify-between gap-4 rounded-xl border border-bad bg-surface px-4 py-2 text-sm">
           That link is damaged, so here is the first lab instead.
-          <button type="button" onClick={dismiss} className="rounded-md px-2 py-1 font-medium hover:bg-sunken">Got it</button>
+          <button type="button" onClick={dismiss} className="btn btn-bare">Got it</button>
         </p>
       )}
       <div className="grid gap-6 lg:grid-cols-[208px_minmax(0,1fr)] xl:grid-cols-[208px_minmax(0,1fr)_380px]">

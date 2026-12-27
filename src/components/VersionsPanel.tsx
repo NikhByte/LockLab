@@ -38,7 +38,7 @@ export function VersionsPanel() {
       <ul className="flex flex-col gap-3">
         {keys.map((key) => (
           <li key={key}>
-            <div className="mb-1 font-mono text-[13px] text-muted">{key}</div>
+            <div className="mb-1 font-mono text-xs text-muted">{key}</div>
             <ol className="flex flex-wrap gap-2" aria-label={`Versions of ${key}, oldest first`}>
               {now.versions.filter((v) => v.key === key).map((v) => <VersionCard key={v.id} v={v} now={now} />)}
             </ol>

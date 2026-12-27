@@ -7,7 +7,7 @@ export function LevelPicker() {
 
   return (
     <fieldset>
-      <legend className="mb-1.5 text-[13px] font-medium">Isolation level</legend>
+      <legend className="mb-1.5 text-xs font-medium">Isolation level</legend>
       <div className="grid grid-cols-2 gap-1 rounded-lg bg-sunken p-1 sm:grid-cols-4">
         {LEVELS.map((l) => (
           <label
@@ -19,7 +19,7 @@ export function LevelPicker() {
           </label>
         ))}
       </div>
-      <p className="mt-1.5 text-[13px] text-muted">{LEVELS.find((l) => l.id === level)!.means}</p>
+      <p className="mt-1.5 text-xs text-muted">{LEVELS.find((l) => l.id === level)!.means}</p>
     </fieldset>
   );
 }

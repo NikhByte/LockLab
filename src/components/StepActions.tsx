@@ -3,7 +3,7 @@ import { moveStep, removeStep } from '../lib/editSteps.ts';
 import { useLabStore } from '../store/useLabStore.ts';
 import { Icon } from './Icon.tsx';
 
-const small = 'grid size-8 place-items-center rounded-md hover:bg-sunken';
+const small = 'btn btn-icon btn-bare';
 
 export function StepActions({ step, position, total, onEdit }: { step: Step; position: number; total: number; onEdit: () => void }) {
   const steps = useLabStore((s) => s.steps);

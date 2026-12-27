@@ -9,8 +9,9 @@
   --surface: light-dark(#ffffff, #161a21);
   --sunken: light-dark(#e8ebf1, #0a0c10);
   --line: light-dark(#d6dbe4, #2a303b);
+  --edge: light-dark(#7f8898, #667085);     /* borders of things you can press or type in */
   --ink: light-dark(#141821, #e8ecf3);
-  --muted: light-dark(#555e6d, #9aa4b4);
+  --muted: light-dark(#48515f, #a7b0bf);
 
   /* one colour per transaction, used everywhere that transaction shows up */
   --t1: light-dark(#1d5bd0, #82b1ff);
@@ -24,12 +25,15 @@
 :root[data-theme="dark"] { color-scheme: dark; }
 
 @theme inline {
+  --text-xs: 0.8125rem;                     /* nothing on screen is smaller than 13px */
+  --text-xs--line-height: 1.25rem;
   --font-sans: "Geist Variable", system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-sunken: var(--sunken);
   --color-line: var(--line);
+  --color-edge: var(--edge);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-bad: var(--bad);
@@ -42,8 +46,38 @@
 [data-tx="T3"] { --tx: var(--t3); }
 
 @layer base {
-  body { @apply bg-bg font-sans text-[15px] leading-normal text-ink antialiased; }
+  body { @apply bg-bg font-sans text-base text-ink antialiased; }
   button, select, input, summary { @apply cursor-pointer; }
   button:disabled { @apply cursor-not-allowed opacity-45; }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+}
+
+@layer components {
+  /* One button in three weights: main (one per screen), line, bare. */
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3.5 text-base font-medium whitespace-nowrap select-none;
+    transition: background-color 120ms, border-color 120ms, translate 120ms, scale 90ms;
+  }
+  .btn-main { @apply bg-ink text-bg; }
+  .btn-line { @apply border border-edge bg-surface; }
+  .btn-icon { @apply min-w-10 px-0; }
+  .btn-main:hover:not(:disabled) { background: color-mix(in oklab, var(--ink) 84%, var(--bg)); }
+  .btn-line:hover:not(:disabled) { border-color: var(--ink); }
+  .btn-bare:hover:not(:disabled) { background: color-mix(in oklab, var(--ink) 9%, transparent); }
+  .btn:active:not(:disabled) { translate: 0 1px; scale: 0.985; }
+
+  .link { @apply font-medium underline decoration-1 underline-offset-4 hover:decoration-2; }
+  .field { @apply min-h-10 w-full rounded-lg border border-edge bg-bg px-2.5 text-base; }
+  .field[aria-invalid="true"] { @apply border-bad; }
+
+  /* thumbs need bigger targets than mouse pointers */
+  @media (pointer: coarse), (width < 40rem) {
+    .btn, .field { min-height: 2.75rem; }
+    .btn-icon { min-width: 2.75rem; }
+    .link, summary { @apply inline-flex min-h-11 items-center; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn { transition: none; }
+    .btn:active:not(:disabled) { translate: none; scale: none; }
+  }
 }
