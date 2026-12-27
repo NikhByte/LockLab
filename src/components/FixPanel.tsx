@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { judgeLevel, judgeRewrite, rewrites, type Verdict } from '../engine/challenges.ts';
 import { tryOrders, type OrderReport } from '../engine/orders.ts';
-import type { EngineState } from '../engine/types.ts';
+import type { EngineState, Step } from '../engine/types.ts';
 import { sameLanes } from '../lib/editSteps.ts';
 import { LEVELS } from '../lib/words.ts';
+import { showView } from '../lib/showView.ts';
 import { useLabStore } from '../store/useLabStore.ts';
 
 type Goal = 'level' | 'steps';
@@ -38,7 +39,7 @@ function GoalCard({ title, text, solved, children }: { title: string; text: stri
 }
 
 export function FixPanel() {
-  const { scenario, steps, level, history, solved, load, setSteps, markSolved } = useLabStore();
+  const { scenario, steps, level, history, solved, setLevel, setSteps, togglePlay, markSolved } = useLabStore();
   const [result, setResult] = useState<Result | null>(null);
   const fresh = result?.film === history ? result : null;   // any change makes the old answer stale
 
@@ -55,6 +56,17 @@ export function FixPanel() {
     setResult({ film: history, report, goal, verdict });
   };
 
+  const watch = (order: Step[]) => {
+    setSteps(order);
+    showView('steps');
+    togglePlay();
+  };
+  const showAnswer = () => {
+    setLevel(rewrite.level);
+    setSteps(rewrite.solution);
+    showView('steps');
+  };
+
   return (
     <section aria-labelledby="fix-title">
       <h2 id="fix-title" className="text-lg font-semibold">Fix the bug</h2>
@@ -69,7 +81,7 @@ export function FixPanel() {
             <ReportText report={fresh.report} />
             {fresh.verdict && <p className={`font-medium ${fresh.verdict.won ? 'text-good' : ''}`}>{fresh.verdict.text}</p>}
             {fresh.report.example && (
-              <button type="button" className="link" onClick={() => setSteps(fresh.report.example!)}>Show me an order that breaks it</button>
+              <button type="button" className="link" onClick={() => watch(fresh.report.example!)}>Play an order that breaks it</button>
             )}
           </>}
         </div>
@@ -85,7 +97,7 @@ export function FixPanel() {
           <details className="mt-2">
             <summary className="font-medium">Give me a hint</summary>
             <p className="mt-1">{rewrite.hint}</p>
-            <button type="button" className="link" onClick={() => load(scenario.id, rewrite.level, rewrite.solution)}>
+            <button type="button" className="link" onClick={showAnswer}>
               Show me one answer
             </button>
           </details>

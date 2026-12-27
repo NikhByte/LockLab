@@ -8,6 +8,7 @@ const PATHS = {
   up: 'M6 15l6-6 6 6',
   down: 'M6 9l6 6 6-6',
   edit: 'M4 20h4L19 9l-4-4L4 16z',
+  undo: 'M9 6L4.5 10.5 9 15M5 10.5h9a5 5 0 010 10h-2',
   remove: 'M6 6l12 12M18 6L6 18',
   add: 'M12 5v14M5 12h14',
   check: 'M5 12.5l4.5 4.5L19 7.5',

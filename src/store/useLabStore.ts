@@ -8,6 +8,7 @@ import { readSolved, writeSolved } from '../lib/solved.ts';
 type LabStore = {
   scenario: Scenario;
   steps: Step[];            // starts as scenario.steps, the user can change it
+  earlier: Step[][];        // what undo goes back to, newest last
   level: Level;
   history: EngineState[];   // every state from start to finish, already computed
   cursor: number;           // the one on screen
@@ -17,6 +18,7 @@ type LabStore = {
   load: (id: string, level?: Level, steps?: Step[]) => void;
   setLevel: (level: Level) => void;
   setSteps: (steps: Step[]) => void;
+  undo: () => void;
   forward: () => void;
   back: () => void;
   goTo: (cursor: number) => void;
@@ -41,12 +43,13 @@ export const useLabStore = create<LabStore>()((set, get) => {
   return {
     ...film(first, first.steps, first.startLevel),
     cursor: 0,
+    earlier: [],
     view: 'steps',
     solved: readSolved(),
 
     load: (id, level, steps) => {
       const sc = scenarios.find((s) => s.id === id) ?? first;
-      set({ ...film(sc, steps ?? sc.steps, level ?? sc.startLevel), cursor: 0 });
+      set({ ...film(sc, steps ?? sc.steps, level ?? sc.startLevel), cursor: 0, earlier: [] });
     },
     setLevel: (level) => {
       // At the end? Stay at the end, so flipping the level shows the new ending right away.
@@ -54,7 +57,14 @@ export const useLabStore = create<LabStore>()((set, get) => {
       const next = film(get().scenario, get().steps, level);
       set({ ...next, cursor: wasAtEnd ? next.history.length - 1 : 0 });
     },
-    setSteps: (steps) => set({ ...film(get().scenario, steps, get().level), cursor: 0 }),
+    setSteps: (steps) => {
+      if (steps === get().steps) return;
+      set({ ...film(get().scenario, steps, get().level), cursor: 0, earlier: [...get().earlier, get().steps] });
+    },
+    undo: () => {
+      const before = get().earlier.at(-1);
+      if (before) set({ ...film(get().scenario, before, get().level), cursor: 0, earlier: get().earlier.slice(0, -1) });
+    },
 
     forward: () => goTo(get().cursor + 1),
     back: () => goTo(get().cursor - 1),

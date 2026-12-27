@@ -32,6 +32,8 @@ function LaneHeader({ id, now, waitsFor }: { id: TxId; now: EngineState; waitsFo
 export function Timeline() {
   const steps = useLabStore((s) => s.steps);
   const setSteps = useLabStore((s) => s.setSteps);
+  const undo = useLabStore((s) => s.undo);
+  const canUndo = useLabStore((s) => s.earlier.length > 0);
   const scenario = useLabStore((s) => s.scenario);
   const now = useNow();
   const [editing, setEditing] = useState(false);
@@ -56,7 +58,7 @@ export function Timeline() {
   }, [currentId]);
 
   const changed = steps !== scenario.steps;
-  const tucked = !editing && !changed;   // on small screens the edit button moves up beside the lanes
+  const tucked = !editing && !changed && !canUndo;   // on small screens the edit button moves up beside the lanes
   const full = steps.length >= MAX_STEPS;
 
   const ops = steps.map((s) => s.op);
@@ -75,8 +77,11 @@ export function Timeline() {
     <section ref={section} aria-label="Timeline" style={columns} className="relative">
       <div className={`mb-3 flex flex-wrap items-center gap-1 ${tucked ? 'max-lg:absolute max-lg:-top-1 max-lg:right-0' : ''}`}>
         <h2 className="mr-auto text-lg font-semibold max-lg:sr-only">Steps</h2>
+        {canUndo && (
+          <button type="button" className="btn btn-bare" onClick={() => { undo(); setOpenId(null); }}><Icon name="undo" /> Undo</button>
+        )}
         {changed && (
-          <button type="button" className="btn btn-bare" onClick={() => { setSteps(scenario.steps); setOpenId(null); }}>Undo all changes</button>
+          <button type="button" className="btn btn-bare" onClick={() => { setSteps(scenario.steps); setOpenId(null); }}>Back to the original</button>
         )}
         <button type="button" className="btn btn-bare" aria-pressed={editing} onClick={() => { setEditing(!editing); setOpenId(null); }}>
           {!editing && <Icon name="edit" />} {editing ? 'Done editing' : <span className={tucked ? 'max-lg:sr-only' : ''}>Edit steps</span>}

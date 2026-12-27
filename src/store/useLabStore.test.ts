@@ -58,3 +58,20 @@ test('a solved challenge is remembered once', () => {
   lab().markSolved('lost-update:level');
   expect(lab().solved.filter((k) => k === 'lost-update:level')).toHaveLength(1);
 });
+
+test('undo steps back through edits, and a new scenario starts clean', () => {
+  lab().load('lost-update');
+  const original = lab().steps;
+  lab().setSteps(original.slice(1));
+  lab().setSteps(original.slice(2));
+  lab().undo();
+  expect(lab().steps).toHaveLength(original.length - 1);
+  lab().undo();
+  expect(lab().steps).toBe(original);
+  lab().undo();   // nothing left, nothing happens
+  expect(lab().steps).toBe(original);
+
+  lab().setSteps(original.slice(1));
+  lab().load('deadlock');
+  expect(lab().earlier).toEqual([]);
+});
