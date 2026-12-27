@@ -54,14 +54,15 @@ export function Wires({ wires, moment }: { wires: Wire[]; moment: string }) {
 
   const busyLast = drawn.toSorted((a, b) => Number(a.kind !== 'idle') - Number(b.kind !== 'idle'));
   // two lines to neighbouring rows run so close that their labels would overlap, so keep the first
-  const labels = drawn.filter((w, i) => w.label && !drawn.slice(0, i).some((o) => o.label && o.tx === w.tx && Math.abs(o.tag.y - w.tag.y) < 34));
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const labels = drawn.filter((w, i) => w.label && !drawn.slice(0, i).some((o) => o.label && o.tx === w.tx && Math.abs(o.tag.y - w.tag.y) < 2.6 * rem));
 
   return (
     <>
       <svg ref={canvas} className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
         {busyLast.map((w) => (
           <path key={`${w.tx}${w.to}`} data-tx={w.tx} d={w.d} fill="none" className={LINE[w.kind]}
-            strokeWidth={w.kind === 'idle' ? 1.75 : 3} strokeLinecap="round" strokeDasharray={w.label === 'Waiting' || w.kind === 'undone' ? '2 7' : undefined} />
+            strokeLinecap="round" style={{ strokeWidth: w.kind === 'idle' ? '0.11rem' : '0.19rem', strokeDasharray: w.label === 'Waiting' || w.kind === 'undone' ? '0.125rem 0.45rem' : undefined }} />
         ))}
       </svg>
       {labels.map((w) => {
@@ -74,8 +75,8 @@ export function Wires({ wires, moment }: { wires: Wire[]; moment: string }) {
         return (
           <span key={`${moment}${w.tx}${w.to}`} data-wire-label data-tx={w.tx} style={{ left: x, top: w.tag.y }} className={`absolute z-10 ${anchor}`}>
             <span style={away as React.CSSProperties}
-              className={`chip-in flex items-center gap-1 rounded-full border-2 bg-surface px-2 py-0.5 text-sm font-semibold whitespace-nowrap tabular-nums ${CHIP[w.kind] ?? ''}`}>
-              <Icon className="size-3.5" aria-hidden="true" /> {w.label}
+              className={`chip-in flex items-center gap-1 rounded-full border-2 bg-surface px-2 py-0.5 text-sm font-semibold whitespace-nowrap tabular-nums roomy:px-3 roomy:py-1 roomy:text-lg ${CHIP[w.kind] ?? ''}`}>
+              <Icon className="size-3.5 roomy:size-5" aria-hidden="true" /> {w.label}
             </span>
           </span>
         );
