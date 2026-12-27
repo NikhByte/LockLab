@@ -20,9 +20,11 @@ npm run dev
 - Play six classic bugs forwards and backwards: dirty read, non-repeatable read, phantom read, lost update, write skew and deadlock.
 - Switch between the four isolation levels and compare endings.
 - See which version of a row each transaction sees, who holds which lock, and who waits for whom.
-- Edit the steps, or add a third transaction.
+- Edit the steps, undo, or add a third transaction.
 - Try every order of the steps. A race condition often looks fine in one run, so a fix only counts if it holds in all of them.
 - Copy a link that opens the same lab for someone else.
+
+The playback panel always shows what just happened and whether the rule still holds. On phones, the locks and row versions are one tap away.
 
 Keys: left and right arrows step, space plays.
 
