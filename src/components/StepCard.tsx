@@ -29,8 +29,9 @@ export function StepCard({ step, line, status, isCurrent, waitsFor, flags, actio
     <div
       data-tx={step.tx}
       data-status={status}
+      aria-current={isCurrent ? 'step' : undefined}
       className={[
-        'rounded-lg border px-3 py-2',
+        'scroll-mt-24 scroll-mb-32 rounded-lg border px-3 py-2 xl:scroll-mb-6',
         idle ? 'border-dashed border-line text-muted' : 'border-line bg-surface',
         isCurrent && 'border-solid !border-tx ring-1 ring-tx',
         status === 'waiting' && 'border-dashed !border-tx',

@@ -23,7 +23,7 @@ export function RuleBanner() {
       </div>
       {isEnd && !holds && (
         <button type="button" className="mt-0.5 text-sm underline underline-offset-2"
-          onClick={() => document.getElementById('fix')?.scrollIntoView({ behavior: 'smooth' })}>Try to fix it</button>
+          onClick={() => document.getElementById('fix')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>Try to fix it</button>
       )}
       {isEnd && kickedOut.length > 0 && (
         <p className="mt-0.5 text-sm text-muted">{kickedOut.join(' and ')} got rolled back. A real app would run it again.</p>

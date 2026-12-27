@@ -19,7 +19,7 @@ export function Playback() {
   const atEnd = cursor === last;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-surface p-2">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-surface p-2 max-xl:fixed max-xl:inset-x-2 max-xl:bottom-2 max-xl:z-10 max-xl:shadow-lg xl:sticky xl:top-2 xl:z-10">
       <div className="flex items-center gap-0.5">
         <button type="button" className={quiet} onClick={reset} disabled={atStart} aria-label="Restart" title="Restart"><Icon name="restart" /></button>
         <button type="button" className={quiet} onClick={back} disabled={atStart} aria-label="Step back" title="Step back"><Icon name="back" /></button>

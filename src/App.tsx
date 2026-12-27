@@ -20,7 +20,7 @@ export default function App() {
   const scenario = useLabStore((s) => s.scenario);
 
   return (
-    <div className="mx-auto max-w-[1480px] px-4 pb-16 lg:px-6">
+    <div className="mx-auto max-w-[1480px] px-4 pb-36 lg:px-6 xl:pb-16">
       <header className="flex items-center justify-between gap-4 py-4">
         <h1 className="text-lg font-semibold tracking-tight">LockLab</h1>
         <div className="flex min-w-0 items-center gap-1">

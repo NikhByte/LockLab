@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { waitForEdges } from '../engine/deadlock.ts';
 import type { EngineState, Op, TxId } from '../engine/types.ts';
 import { addStep, addTransaction, replaceOp } from '../lib/editSteps.ts';
@@ -39,6 +39,8 @@ export function Timeline() {
   const [editing, setEditing] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
 
+  const section = useRef<HTMLElement>(null);
+
   const lanes = TX_IDS.filter((id) => steps.some((s) => s.tx === id));
   const missing = TX_IDS.filter((id) => !lanes.includes(id));
   const statuses = stepStatuses(now, steps);
@@ -46,6 +48,15 @@ export function Timeline() {
   const waitsFor = (id: TxId) => edges.filter((e) => e.from === id).map((e) => e.to);
   const currentId = now.events.at(-1)?.stepId;
   const columns = { '--lanes': Math.max(1, lanes.length) } as React.CSSProperties;
+
+  // Follow the current step, but only while the timeline is on screen, so nobody gets
+  // pulled away from the panel they are reading.
+  useEffect(() => {
+    const box = section.current?.getBoundingClientRect();
+    if (!box || box.bottom < 0 || box.top > innerHeight) return;
+    section.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest' });
+  }, [currentId]);
+
   const full = steps.length >= MAX_STEPS;
 
   const ops = steps.map((s) => s.op);
@@ -61,7 +72,7 @@ export function Timeline() {
   };
 
   return (
-    <section aria-label="Timeline" style={columns}>
+    <section ref={section} aria-label="Timeline" style={columns}>
       <div className="mb-3 flex flex-wrap items-center gap-1">
         <h3 className="mr-auto font-medium">Steps</h3>
         {steps !== scenario.steps && (
