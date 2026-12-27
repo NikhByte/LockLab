@@ -40,7 +40,9 @@ export function Track() {
   const momentOf = (stepId: number) => history.findLastIndex((h) => h.events.at(-1)?.stepId === stepId);
 
   return (
-    <section aria-label="Order of events" className="rounded-2xl border border-line bg-surface px-3 py-2 sm:px-4">
+    <section aria-label="Order of events" className="overflow-x-auto rounded-2xl border border-line bg-surface px-3 py-2 sm:px-4">
+      {/* long stories scroll sideways on small screens, so the dots never pile up */}
+      <div style={{ minWidth: `${steps.length * 2}rem` }}>
       {lanes.map((id) => (
         <div key={id} data-tx={id} className="flex items-center gap-3">
           <h3 className="w-24 shrink-0 text-sm font-semibold text-tx max-sm:sr-only">{actors[id].name}</h3>
@@ -66,6 +68,7 @@ export function Track() {
           </ol>
         </div>
       ))}
+      </div>
     </section>
   );
 }

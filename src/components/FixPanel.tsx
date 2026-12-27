@@ -75,7 +75,7 @@ function EveryTiming() {
       <p className="mt-0.5 text-sm leading-snug text-muted">
         {!sameJob && 'But the steps no longer do the same job as before. '}
         {report.bad === 0 && report.kickedOut > 0 && `In ${count(report.kickedOut)} of them someone gets cancelled and has to try again. `}
-        {safe && lighter && `${lighter.name} protection would already be enough. `}
+        {safe && lighter && (lighter.id === 'READ_UNCOMMITTED' ? 'It would even work with no protection. ' : `${lighter.name} protection would already be enough. `)}
         {report.tried < report.total && `Picked at random from ${count(report.total)}. `}
         {report.bad > 0 && 'The same steps can overlap in many ways. A real fix works in all of them.'}
       </p>
