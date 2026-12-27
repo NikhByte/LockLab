@@ -37,7 +37,7 @@ export default function App({ linkBrokenAtStart }: { linkBrokenAtStart: boolean 
           <button type="button" onClick={dismiss} className="btn btn-bare">Got it</button>
         </p>
       )}
-      <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[200px_minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[218px_minmax(0,1fr)_340px]">
         <ScenarioPicker />
         <main className="flex min-w-0 flex-col gap-5">
           <div>

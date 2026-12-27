@@ -55,6 +55,8 @@ export function Timeline() {
     section.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest' });
   }, [currentId]);
 
+  const changed = steps !== scenario.steps;
+  const tucked = !editing && !changed;   // on small screens the edit button moves up beside the lanes
   const full = steps.length >= MAX_STEPS;
 
   const ops = steps.map((s) => s.op);
@@ -70,17 +72,17 @@ export function Timeline() {
   };
 
   return (
-    <section ref={section} aria-label="Timeline" style={columns}>
-      <div className="mb-3 flex flex-wrap items-center gap-1">
-        <h2 className="mr-auto text-lg font-semibold">Steps</h2>
-        {steps !== scenario.steps && (
+    <section ref={section} aria-label="Timeline" style={columns} className="relative">
+      <div className={`mb-3 flex flex-wrap items-center gap-1 ${tucked ? 'max-lg:absolute max-lg:-top-1 max-lg:right-0' : ''}`}>
+        <h2 className="mr-auto text-lg font-semibold max-lg:sr-only">Steps</h2>
+        {changed && (
           <button type="button" className="btn btn-bare" onClick={() => { setSteps(scenario.steps); setOpenId(null); }}>Undo all changes</button>
         )}
         <button type="button" className="btn btn-bare" aria-pressed={editing} onClick={() => { setEditing(!editing); setOpenId(null); }}>
-          {!editing && <Icon name="edit" />} {editing ? 'Done editing' : 'Edit steps'}
+          {!editing && <Icon name="edit" />} {editing ? 'Done editing' : <span className={tucked ? 'max-lg:sr-only' : ''}>Edit steps</span>}
         </button>
       </div>
-      <div className="mb-2 grid grid-cols-[repeat(var(--lanes),minmax(0,1fr))] gap-3 lg:pl-9">
+      <div className={`mb-2 grid grid-cols-[repeat(var(--lanes),minmax(0,1fr))] gap-3 lg:pl-9 ${tucked ? 'max-lg:pr-12' : ''}`}>
         {lanes.map((id) => <LaneHeader key={id} id={id} now={now} waitsFor={waitsFor(id)} />)}
       </div>
       <ol className="flex flex-col gap-1.5">

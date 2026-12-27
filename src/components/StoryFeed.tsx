@@ -8,7 +8,7 @@ export function StoryFeed() {
   return (
     <section aria-labelledby="story-title">
       <h2 id="story-title" className="mb-2 text-lg font-semibold">Everything so far</h2>
-      {events.length === 0 && <p className="text-sm text-muted">Nothing yet. Each step is listed here, and you can jump back to it.</p>}
+      {events.length === 0 && <p className="text-muted">Nothing yet. Each step is listed here, and you can jump back to it.</p>}
       <ol>
         {events.map((e, i) => {
           const isLast = i === events.length - 1;

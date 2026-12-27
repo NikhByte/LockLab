@@ -21,7 +21,7 @@ export function LocksPanel() {
     <section aria-labelledby="locks-title" className="lg:min-h-28">
       <h2 id="locks-title" className="mb-2 text-lg font-semibold">Locks</h2>
       {held.length + queue.length === 0
-        ? <p className="text-sm text-muted">Nobody holds a lock right now.</p>
+        ? <p className="text-muted">Nobody holds a lock right now.</p>
         : (
           <ul className="flex flex-col gap-1.5">
             {held.map((l) => <Row key={`h${l.tx}${l.mode}${l.key}`} lock={l} verb="holds" />)}
