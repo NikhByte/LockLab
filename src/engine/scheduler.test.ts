@@ -121,3 +121,9 @@ test('step never changes the state it was given', () => {
   step(start);
   expect(start).toEqual(copy);
 });
+
+test('an add that depends on an earlier check is skipped when the check fails', () => {
+  const list = steps(['T1', read('a')], ['T1', { kind: 'INCREMENT', key: 'b', by: 1, onlyIf: { note: 'a', atLeast: 2 } }], ['T1', { kind: 'COMMIT' }]);
+  expect(committedRows(run(list)).b).toBe(2);
+  expect(kinds(list)).toEqual(['OK', 'SKIPPED', 'OK']);
+});

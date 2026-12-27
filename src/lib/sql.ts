@@ -19,6 +19,7 @@ function place(sc: Scenario, key: string) {
   return { table: 'rows', column: 'value', idColumn: 'name', id: literal(key) };
 }
 
+const guard = (check?: { note: string; atLeast: number }) => (check && { guard: `if (${check.note} >= ${check.atLeast})` });
 const signed = (n: number) => (n === 0 ? '' : n < 0 ? ` - ${-n}` : ` + ${n}`);
 
 export function toSql(op: Op, sc: Scenario): SqlLine {
@@ -41,6 +42,7 @@ export function toSql(op: Op, sc: Scenario): SqlLine {
       const p = place(sc, op.key);
       const min = op.min === undefined ? '' : ` AND ${p.column} >= ${op.min}`;
       return {
+        ...guard(op.onlyIf),
         sql: `UPDATE ${p.table} SET ${p.column} = ${p.column}${signed(op.by)} WHERE ${p.idColumn} = ${p.id}${min};`,
         ...(op.as && { saves: op.as }),
       };
@@ -51,7 +53,7 @@ export function toSql(op: Op, sc: Scenario): SqlLine {
       const value = typeof op.value === 'number' ? String(op.value) : op.value.note + signed(op.value.plus);
       const isNew = sc.rows[op.key] === undefined;
       return {
-        ...(op.onlyIf && { guard: `if (${op.onlyIf.note} >= ${op.onlyIf.atLeast})` }),
+        ...guard(op.onlyIf),
         sql: isNew
           ? `INSERT INTO ${p.table} (${p.idColumn}, ${p.column}) VALUES (${p.id}, ${value});`
           : `UPDATE ${p.table} SET ${p.column} = ${value} WHERE ${p.idColumn} = ${p.id};`,

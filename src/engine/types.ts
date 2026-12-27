@@ -10,7 +10,8 @@ export type Op =
   | { kind: 'WRITE'; key: string;
       value: number | { note: string; plus: number };
       onlyIf?: { note: string; atLeast: number } }
-  | { kind: 'INCREMENT'; key: string; by: number; min?: number; as?: string }
+  | { kind: 'INCREMENT'; key: string; by: number; min?: number; as?: string;
+      onlyIf?: { note: string; atLeast: number } }
   | { kind: 'COMMIT' }
   | { kind: 'ROLLBACK' };
 

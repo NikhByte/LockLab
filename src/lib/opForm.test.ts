@@ -30,3 +30,9 @@ test('an optional name can stay empty but not be nonsense', () => {
   expect(formToOp(form).op).toEqual({ kind: 'INCREMENT', key: 'a', by: 1 });
   expect(formToOp({ ...form, as: '1st' }).problem?.fields).toEqual(['as']);
 });
+
+test('an add or take can depend on an earlier check too', () => {
+  const op: Op = { kind: 'INCREMENT', key: 'tickets', by: 1, onlyIf: { note: 'seen', atLeast: 1 } };
+  expect(formToOp(opToForm(op))).toEqual({ op });
+  expect(formToOp({ ...opToForm(op), atLeast: 'some' }).problem?.fields).toEqual(['atLeast']);
+});

@@ -14,6 +14,12 @@ export const isName = (x: unknown): x is string =>
 export const isNumber = (x: unknown): x is number =>
   typeof x === 'number' && Number.isInteger(x) && Math.abs(x) <= LIMIT;
 
+// The app's own check around a change. undefined = always run, null = there is one but it's broken.
+function parseGuard(x: unknown): { onlyIf?: { note: string; atLeast: number } } | null {
+  if (x === undefined) return {};
+  return isObject(x) && isName(x.note) && isNumber(x.atLeast) ? { onlyIf: { note: x.note, atLeast: x.atLeast } } : null;
+}
+
 export function parseOp(x: unknown): Op | null {
   if (!isObject(x)) return null;
   const { kind, key, as, prefix, min, by, value, onlyIf } = x;
@@ -31,17 +37,16 @@ export function parseOp(x: unknown): Op | null {
       if (!isName(key) || !isNumber(by)) return null;
       if (min !== undefined && !isNumber(min)) return null;
       if (as !== undefined && !isName(as)) return null;
-      return { kind, key, by, ...(min !== undefined && { min }), ...(as !== undefined && { as }) };
+      const guard = parseGuard(onlyIf);
+      return guard && { kind, key, by, ...(min !== undefined && { min }), ...(as !== undefined && { as }), ...guard };
     }
 
     case 'WRITE': {
       if (!isName(key)) return null;
       const cleanValue = isNumber(value) ? value
         : isObject(value) && isName(value.note) && isNumber(value.plus) ? { note: value.note, plus: value.plus } : null;
-      if (cleanValue === null) return null;
-      if (onlyIf === undefined) return { kind, key, value: cleanValue };
-      if (!isObject(onlyIf) || !isName(onlyIf.note) || !isNumber(onlyIf.atLeast)) return null;
-      return { kind, key, value: cleanValue, onlyIf: { note: onlyIf.note, atLeast: onlyIf.atLeast } };
+      const guard = parseGuard(onlyIf);
+      return cleanValue === null || !guard ? null : { kind, key, value: cleanValue, ...guard };
     }
 
     default:

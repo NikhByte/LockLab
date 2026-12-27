@@ -18,6 +18,7 @@ test.each([
   { kind: 'RANGE_READ', prefix: 'a:', min: '5', as: 'x' },
   { kind: 'INCREMENT', key: 'a', by: 1.5 },
   { kind: 'INCREMENT', key: 'a', by: 1, min: null },
+  { kind: 'INCREMENT', key: 'a', by: 1, onlyIf: { note: 'x' } },
   { kind: 'WRITE', key: 'a', value: 1e300 },
   { kind: 'WRITE', key: 'a', value: { note: 'x' } },
   { kind: 'WRITE', key: 'a', value: 1, onlyIf: 'always' },

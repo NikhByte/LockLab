@@ -41,8 +41,8 @@ export function opToForm(op: Op): OpForm {
   if (op.kind === 'WRITE') {
     form.valueFrom = typeof op.value === 'number' ? '' : op.value.note;
     form.value = String(typeof op.value === 'number' ? op.value : op.value.plus);
-    if (op.onlyIf) { form.guardNote = op.onlyIf.note; form.atLeast = String(op.onlyIf.atLeast); }
   }
+  if ('onlyIf' in op && op.onlyIf) { form.guardNote = op.onlyIf.note; form.atLeast = String(op.onlyIf.atLeast); }
   return form;
 }
 
@@ -50,16 +50,17 @@ const num = (text: string) => (text.trim() === '' ? NaN : Number(text));
 
 function build(f: OpForm): unknown {
   const as = f.as.trim(), key = f.key.trim();
+  const guard = f.guardNote && { onlyIf: { note: f.guardNote, atLeast: num(f.atLeast) } };
   switch (f.kind) {
     case 'READ': case 'READ_FOR_UPDATE': return { kind: f.kind, key, as };
     case 'RANGE_READ': return { kind: f.kind, prefix: f.prefix.trim(), min: num(f.min), as };
     case 'INCREMENT': return {
-      kind: f.kind, key, by: num(f.by), ...(f.min.trim() && { min: num(f.min) }), ...(as && { as }),
+      kind: f.kind, key, by: num(f.by), ...(f.min.trim() && { min: num(f.min) }), ...(as && { as }), ...guard,
     };
     case 'WRITE': return {
       kind: f.kind, key,
       value: f.valueFrom ? { note: f.valueFrom, plus: num(f.value) } : num(f.value),
-      ...(f.guardNote && { onlyIf: { note: f.guardNote, atLeast: num(f.atLeast) } }),
+      ...guard,
     };
     default: return { kind: f.kind };
   }
@@ -71,9 +72,10 @@ export type Problem = { error: string; fields: Field[] };
 function whatIsWrong(f: OpForm): Problem {
   const names: Field[] = f.kind === 'RANGE_READ' ? ['prefix', 'as']
     : f.kind === 'READ' || f.kind === 'READ_FOR_UPDATE' ? ['key', 'as'] : ['key'];
+  const guard: Field[] = f.guardNote ? ['atLeast'] : [];
   const numbers: Field[] = f.kind === 'RANGE_READ' ? ['min']
-    : f.kind === 'WRITE' ? ['value', ...(f.guardNote ? ['atLeast' as const] : [])]
-      : f.kind === 'INCREMENT' ? ['by', ...(f.min.trim() ? ['min' as const] : [])] : [];
+    : f.kind === 'WRITE' ? ['value', ...guard]
+      : f.kind === 'INCREMENT' ? ['by', ...(f.min.trim() ? ['min' as const] : []), ...guard] : [];
 
   const empty = names.filter((n) => !f[n].trim());
   if (empty.length > 0) return { error: 'Fill in every name.', fields: empty };

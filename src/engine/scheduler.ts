@@ -73,7 +73,7 @@ function advance(s: EngineState): EngineState {
   }
 
   // 3. app-side "if" check: runs in your code, so it happens before the DB is even asked
-  if (op.kind === 'WRITE' && op.onlyIf && (tx.notes[op.onlyIf.note] ?? 0) < op.onlyIf.atLeast) {
+  if ((op.kind === 'WRITE' || op.kind === 'INCREMENT') && op.onlyIf && (tx.notes[op.onlyIf.note] ?? 0) < op.onlyIf.atLeast) {
     finish();
     return say(tx.id, 'SKIPPED', `${tx.id} skips the write to ${op.key}: its check on "${op.onlyIf.note}" failed.`);
   }

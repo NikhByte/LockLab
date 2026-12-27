@@ -36,6 +36,16 @@ export function StepForm({ step, rowNames, groups, savedNames, onSave, onCancel 
   const row = <Field label="Row">{text('key', { list: listId })}</Field>;
   const names = (current: string) => [...new Set([...savedNames, ...(current ? [current] : [])])];
 
+  const runIt = <>
+    <Field label="Run it">
+      <select className="field" value={form.guardNote} onChange={(e) => set({ guardNote: e.target.value })}>
+        <option value="">always</option>
+        {names(form.guardNote).map((n) => <option key={n} value={n}>only if {n} is</option>)}
+      </select>
+    </Field>
+    {form.guardNote && <Field label="At least">{number('atLeast')}</Field>}
+  </>;
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const result = formToOp(form);
@@ -81,13 +91,7 @@ export function StepForm({ step, rowNames, groups, savedNames, onSave, onCancel 
             </select>
           </Field>
           <Field label={form.valueFrom ? 'Add (or -subtract)' : 'Number'}>{number('value')}</Field>
-          <Field label="Run it">
-            <select className="field" value={form.guardNote} onChange={(e) => set({ guardNote: e.target.value })}>
-              <option value="">always</option>
-              {names(form.guardNote).map((n) => <option key={n} value={n}>only if {n} is</option>)}
-            </select>
-          </Field>
-          {form.guardNote && <Field label="At least">{number('atLeast')}</Field>}
+          {runIt}
         </>}
 
         {form.kind === 'INCREMENT' && <>
@@ -95,6 +99,7 @@ export function StepForm({ step, rowNames, groups, savedNames, onSave, onCancel 
           <Field label="Add (or -subtract)">{number('by')}</Field>
           <Field label="Only if at least">{number('min', { placeholder: 'any value' })}</Field>
           <Field label="Save rows changed as">{text('as', { placeholder: 'optional' })}</Field>
+          {runIt}
         </>}
       </div>
 
