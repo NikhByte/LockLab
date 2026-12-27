@@ -35,6 +35,7 @@ export function Timeline() {
   const undo = useLabStore((s) => s.undo);
   const canUndo = useLabStore((s) => s.earlier.length > 0);
   const scenario = useLabStore((s) => s.scenario);
+  const view = useLabStore((s) => s.view);
   const now = useNow();
   const [editing, setEditing] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
@@ -74,8 +75,8 @@ export function Timeline() {
   };
 
   return (
-    <section ref={section} aria-label="Timeline" style={columns} className="relative">
-      <div className={`mb-3 flex flex-wrap items-center gap-1 ${tucked ? 'max-lg:absolute max-lg:-top-1 max-lg:right-0' : ''}`}>
+    <section ref={section} aria-label="Timeline" style={columns} className="relative" data-editing={editing && view === 'steps' ? '' : undefined}>
+      <div className={`mb-3 flex flex-wrap items-center justify-end gap-1 ${tucked ? 'max-lg:absolute max-lg:-top-1 max-lg:right-0' : ''}`}>
         <h2 className="mr-auto text-lg font-semibold max-lg:sr-only">Steps</h2>
         {canUndo && (
           <button type="button" className="btn btn-bare" onClick={() => { undo(); setOpenId(null); }}><Icon name="undo" /> Undo</button>

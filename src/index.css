@@ -54,6 +54,11 @@
 }
 
 @layer components {
+  /* while editing on a small screen, the form needs the room more than playback does */
+  @media (width < 64rem) {
+    :root:has([data-editing]) [data-deck] { display: none; }
+  }
+
   /* One button in three weights: main (one per screen), line, bare. */
   .btn {
     @apply inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3.5 text-base font-medium whitespace-nowrap select-none;

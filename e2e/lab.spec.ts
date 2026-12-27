@@ -125,6 +125,11 @@ test('locks and row versions can be watched while stepping', async ({ page }) =>
   await view(page, 'Inside the database');
   for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Next step' }).click();
   await expect(page.getByText('T1 is waiting for T2.')).toBeInViewport({ ratio: 1 });
+
+  // however far down you go, the way back stays on screen
+  await page.getByText('T2 begins.').scrollIntoViewIfNeeded();
+  await view(page, 'Steps');
+  await expect(page.locator('[aria-current="step"]')).toBeVisible();
 });
 
 test('nothing sticks out sideways, even on a tiny screen', async ({ page }) => {

@@ -31,7 +31,7 @@ export function StepCard({ step, line, status, isCurrent, waitsFor, flags, actio
       data-status={status}
       aria-current={isCurrent ? 'step' : undefined}
       className={[
-        'scroll-mt-20 scroll-mb-72 rounded-lg border px-3 py-2 lg:scroll-mt-52 lg:scroll-mb-6',
+        'scroll-mt-20 scroll-mb-80 rounded-lg border px-3 py-2 lg:scroll-mt-52 lg:scroll-mb-6',
         idle ? 'border-dashed border-line text-muted' : 'border-line bg-surface',
         isCurrent && 'border-solid !border-tx ring-1 ring-tx',
         status === 'waiting' && 'border-dashed !border-tx',

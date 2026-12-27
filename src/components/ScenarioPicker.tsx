@@ -25,7 +25,7 @@ export function ScenarioPicker() {
               type="button"
               onClick={() => load(sc.id)}
               aria-current={sc.id === activeId ? 'true' : undefined}
-              className="h-full w-full rounded-lg border border-transparent px-3 py-2 text-left hover:bg-surface aria-[current]:border-edge aria-[current]:bg-surface"
+              className="h-full w-full rounded-lg border border-transparent px-3 py-2 text-left xl:px-2.5 hover:bg-surface aria-[current]:border-edge aria-[current]:bg-surface"
             >
               <span className="block leading-snug font-medium max-lg:whitespace-nowrap">{sc.title}</span>
               <span className="mt-0.5 flex items-center gap-1 text-sm text-muted">

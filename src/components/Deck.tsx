@@ -86,7 +86,7 @@ function Rule() {
 // matter most at the exact moment you press Next.
 export function Deck() {
   return (
-    <section aria-label="Playback"
+    <section aria-label="Playback" data-deck
       className="z-20 flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-lg max-lg:fixed max-lg:inset-x-2 max-lg:bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-lg:flex-col-reverse lg:sticky lg:top-2 lg:shadow-sm">
       <Controls />
       <div role="status" className="grid border-line max-lg:max-h-[38dvh] max-lg:overflow-y-auto max-lg:border-b sm:grid-cols-2 lg:min-h-29 lg:border-t">
