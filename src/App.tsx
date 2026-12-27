@@ -33,10 +33,10 @@ export default function App({ linkBrokenAtStart }: { linkBrokenAtStart: boolean 
           <img src="/favicon.svg" alt="" width="36" height="36" className="rounded-lg" />
           <p className="min-w-0 leading-tight">
             <span className="block text-lg font-semibold tracking-tight">LockLab</span>
-            <span className="block text-sm text-muted">Database bugs, step by step</span>
+            <span className="block text-sm text-muted max-[23rem]:hidden">Watch database bugs<span className="max-sm:hidden"> happen, step by step</span></span>
           </p>
         </div>
-        <div className="flex min-w-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <ThemeButton />
           <ShareButton />
         </div>

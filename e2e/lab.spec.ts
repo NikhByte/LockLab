@@ -113,7 +113,9 @@ test('locks and row versions can be watched while stepping', async ({ page }) =>
   await expect(page.getByText('T1 is waiting for T2.')).toBeInViewport({ ratio: 1 });
 });
 
-test('nothing sticks out sideways', async ({ page }) => {
+test('nothing sticks out sideways, even on a tiny screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.reload();
   for (const title of ['The row from nowhere', 'The hallway standoff']) {
     await open(page, title);
     await runAll(page);

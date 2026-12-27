@@ -22,7 +22,7 @@ export function ShareButton() {
     <div className="flex min-w-0 items-center gap-2">
       {link && (
         <input readOnly value={link} aria-label="Link to this lab" autoFocus onFocus={(e) => e.target.select()} onBlur={() => setLink('')}
-          className="field w-40 min-w-0 font-mono sm:w-72" />
+          className="field w-72 font-mono max-sm:absolute max-sm:inset-x-4 max-sm:top-18 max-sm:z-30 max-sm:w-auto" />
       )}
       <button type="button" onClick={share} className="btn btn-line shrink-0">
         <span aria-live="polite">{copied ? 'Link copied' : 'Copy link'}</span>
