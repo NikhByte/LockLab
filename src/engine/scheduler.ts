@@ -94,7 +94,7 @@ export function step(prev: EngineState): EngineState {
       }
       return say(tx.id, 'ABORTED', `Deadlock: ${stories.join(' Then: ')}`, ['DEADLOCK'], { edges, cycle: firstCycle, victims });
     }
-    return say(tx.id, 'BLOCKED', `${tx.id} wants ${want.mode} on ${want.key} but has to wait for ${blockers(s, want).join(', ')}.`);
+    return say(tx.id, 'BLOCKED', `${tx.id} wants ${want.mode === 'S' ? 'a shared' : 'an exclusive'} lock on ${want.key} but has to wait for ${blockers(s, want).join(', ')}.`);
   }
 
   // 5. RR only: did someone commit a newer version after my photo?

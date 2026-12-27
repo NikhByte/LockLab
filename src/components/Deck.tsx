@@ -46,10 +46,10 @@ function JustNow() {
   return (
     <div className="px-4 py-2.5">
       <p className="text-sm text-muted tabular-nums">{cursor === 0 ? `${last} steps to go` : `Step ${cursor} of ${last}`}</p>
-      <p className="wrap-anywhere">
+      <p className={`wrap-anywhere ${event?.deadlock ? 'font-medium text-bad' : ''}`}>
         {event ? event.text : <>Press Next step to begin<span className="hidden pointer-fine:inline">, or use the arrow keys</span>.</>}
       </p>
-      {event?.anomalies.map((a) => (
+      {event && !event.deadlock && event.anomalies.map((a) => (   // a deadlock already explains itself
         <p key={a} className="font-medium text-bad">{ANOMALIES[a].name}. {ANOMALIES[a].means}</p>
       ))}
     </div>
@@ -89,7 +89,7 @@ export function Deck() {
     <section aria-label="Playback"
       className="z-20 flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-lg max-lg:fixed max-lg:inset-x-2 max-lg:bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-lg:flex-col-reverse lg:sticky lg:top-2 lg:shadow-sm">
       <Controls />
-      <div role="status" className="grid border-line max-lg:max-h-[38dvh] max-lg:overflow-y-auto max-lg:border-b sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:min-h-23 lg:border-t">
+      <div role="status" className="grid border-line max-lg:max-h-[38dvh] max-lg:overflow-y-auto max-lg:border-b sm:grid-cols-2 lg:min-h-29 lg:border-t">
         <JustNow />
         <Rule />
       </div>
