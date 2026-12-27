@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { countOrders, tryOrders } from './orders.ts';
+import { countOrders, neverGoesBad, tryOrders } from './orders.ts';
 import { deadlock, lostUpdate, scenarios, writeSkew } from './scenarios.ts';
 import type { Step, TxId } from './types.ts';
 
@@ -21,25 +21,25 @@ test('tries every single order when there are few enough', () => {
 
 test('a race breaks in some orders but not all of them', () => {
   const r = tryOrders(lostUpdate, lostUpdate.steps, 'READ_COMMITTED');
-  expect(r.broken > 0 && r.broken < r.tried).toBe(true);
+  expect(r.bad > 0 && r.bad < r.tried).toBe(true);
   expect(r.example).toHaveLength(lostUpdate.steps.length);
 });
 
-test('every rule holds in every order at SERIALIZABLE', () => {
+test('at SERIALIZABLE nothing goes bad in any order, except that a deadlock still kicks someone out', () => {
   for (const sc of scenarios) {
-    const r = tryOrders(sc, sc.steps, 'SERIALIZABLE');
-    expect([sc.id, r.broken, r.stuck]).toEqual([sc.id, 0, 0]);
+    expect([sc.id, neverGoesBad(sc, sc.steps, 'SERIALIZABLE')]).toEqual([sc.id, sc !== deadlock]);
   }
 });
 
 test('write skew survives REPEATABLE_READ', () => {
-  expect(tryOrders(writeSkew, writeSkew.steps, 'REPEATABLE_READ').broken).toBeGreaterThan(0);
+  expect(tryOrders(writeSkew, writeSkew.steps, 'REPEATABLE_READ').bad).toBeGreaterThan(0);
 });
 
-test('a deadlock never breaks the rule, it only kicks someone out', () => {
+test('a deadlock counts as bad because someone gets kicked out', () => {
   const r = tryOrders(deadlock, deadlock.steps, 'READ_COMMITTED');
-  expect(r.broken).toBe(0);
   expect(r.kickedOut).toBeGreaterThan(0);
+  expect(r.bad).toBe(r.kickedOut);
+  expect(r.example).not.toBeNull();
 });
 
 test('long schedules are sampled, and the sample is the same every time', () => {

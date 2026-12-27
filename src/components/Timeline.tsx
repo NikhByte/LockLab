@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { waitForEdges } from '../engine/deadlock.ts';
 import type { EngineState, Op, TxId } from '../engine/types.ts';
 import { addStep, addTransaction, replaceOp } from '../lib/editSteps.ts';
+import { castOf } from '../lib/cast.ts';
 import { MAX_STEPS } from '../lib/parseStep.ts';
 import { stepStatuses } from '../lib/progress.ts';
 import { toSql } from '../lib/sql.ts';
+import { list } from '../lib/tell.ts';
 import { TX_IDS } from '../lib/words.ts';
 import { useLabStore, useNow } from '../store/useLabStore.ts';
-import { Icon } from './Icon.tsx';
+import { Pencil, Plus, Undo2 } from 'lucide-react';
 import { StepActions } from './StepActions.tsx';
 import { StepCard } from './StepCard.tsx';
 import { StepForm } from './StepForm.tsx';
@@ -15,12 +17,12 @@ import { TxTag } from './TxTag.tsx';
 
 const STATUS_WORD = { ACTIVE: 'running', BLOCKED: 'waiting', COMMITTED: 'committed', ABORTED: 'rolled back' } as const;
 
-function LaneHeader({ id, now, waitsFor }: { id: TxId; now: EngineState; waitsFor: TxId[] }) {
+function LaneHeader({ id, now, waitsFor }: { id: TxId; now: EngineState; waitsFor: string }) {
   const tx = now.txs[id];
-  const word = !tx ? 'not started' : tx.status === 'BLOCKED' ? `waiting for ${waitsFor.join(' and ')}` : STATUS_WORD[tx.status];
+  const word = !tx ? 'not started' : tx.status === 'BLOCKED' ? `waiting for ${waitsFor}` : STATUS_WORD[tx.status];
   const notes = Object.entries(tx?.notes ?? {});
   return (
-    <div data-tx={id} className="min-w-0 border-t-2 border-tx pt-2">
+    <div data-tx={id} className="min-w-0 border-t-2 border-hue pt-2">
       <div className="flex items-center gap-2 text-sm"><TxTag id={id} /> {word}</div>
       <p className="mt-0.5 min-h-5 truncate font-mono text-xs leading-5 text-muted">
         {notes.map(([name, value]) => `${name} = ${value}`).join(', ')}
@@ -35,28 +37,17 @@ export function Timeline() {
   const undo = useLabStore((s) => s.undo);
   const canUndo = useLabStore((s) => s.earlier.length > 0);
   const scenario = useLabStore((s) => s.scenario);
-  const view = useLabStore((s) => s.view);
   const now = useNow();
   const [editing, setEditing] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
-
-  const section = useRef<HTMLElement>(null);
 
   const lanes = TX_IDS.filter((id) => steps.some((s) => s.tx === id));
   const missing = TX_IDS.filter((id) => !lanes.includes(id));
   const statuses = stepStatuses(now, steps);
   const edges = waitForEdges(now);
-  const waitsFor = (id: TxId) => edges.filter((e) => e.from === id).map((e) => e.to);
+  const waitsFor = (id: TxId) => list(edges.filter((e) => e.from === id).map((e) => castOf(scenario).actors[e.to].name));
   const currentId = now.events.at(-1)?.stepId;
   const columns = { '--lanes': Math.max(1, lanes.length) } as React.CSSProperties;
-
-  // Follow the current step, but only while the timeline is on screen, so nobody gets
-  // pulled away from the panel they are reading.
-  useEffect(() => {
-    const box = section.current?.getBoundingClientRect();
-    if (!box || box.bottom < 0 || box.top > innerHeight) return;
-    section.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest' });
-  }, [currentId]);
 
   const changed = steps !== scenario.steps;
   const tucked = !editing && !changed && !canUndo;   // on small screens the edit button moves up beside the lanes
@@ -75,17 +66,17 @@ export function Timeline() {
   };
 
   return (
-    <section ref={section} aria-label="Timeline" style={columns} className="relative" data-editing={editing && view === 'steps' ? '' : undefined}>
+    <section aria-label="Timeline" style={columns} className="relative" data-editing={editing ? '' : undefined}>
       <div className={`mb-3 flex flex-wrap items-center justify-end gap-1 ${tucked ? 'max-lg:absolute max-lg:-top-1 max-lg:right-0' : ''}`}>
-        <h2 className="mr-auto text-lg font-semibold max-lg:sr-only">Steps</h2>
+        <h3 className="mr-auto text-lg font-semibold max-lg:sr-only">Steps in SQL</h3>
         {canUndo && (
-          <button type="button" className="btn btn-bare" onClick={() => { undo(); setOpenId(null); }}><Icon name="undo" /> Undo</button>
+          <button type="button" className="btn btn-bare" onClick={() => { undo(); setOpenId(null); }}><Undo2 className="size-4.5" aria-hidden="true" /> Undo</button>
         )}
         {changed && (
           <button type="button" className="btn btn-bare" onClick={() => { setSteps(scenario.steps); setOpenId(null); }}>Back to the original</button>
         )}
         <button type="button" className="btn btn-bare" aria-pressed={editing} onClick={() => { setEditing(!editing); setOpenId(null); }}>
-          {!editing && <Icon name="edit" />} {editing ? 'Done editing' : <span className={tucked ? 'max-lg:sr-only' : ''}>Edit steps</span>}
+          {!editing && <Pencil className="size-4.5" aria-hidden="true" />} {editing ? 'Done editing' : <span className={tucked ? 'max-lg:sr-only' : ''}>Edit steps</span>}
         </button>
       </div>
       <div className={`mb-2 grid grid-cols-[repeat(var(--lanes),minmax(0,1fr))] gap-3 lg:pl-9 ${tucked ? 'max-lg:pr-12' : ''}`}>
@@ -121,10 +112,10 @@ export function Timeline() {
       {editing && (
         <div className="mt-3 flex flex-wrap items-center gap-1 lg:pl-9">
           {lanes.map((id) => (
-            <button key={id} type="button" className="btn btn-bare" disabled={full} onClick={() => add(id)}><Icon name="add" /> Step for {id}</button>
+            <button key={id} type="button" className="btn btn-bare" disabled={full} onClick={() => add(id)}><Plus className="size-4.5" aria-hidden="true" /> Step for {castOf(scenario).actors[id].name}</button>
           ))}
           {missing.slice(0, 1).map((id) => (
-            <button key={id} type="button" className="btn btn-bare" disabled={full} onClick={() => setSteps(addTransaction(steps, id))}><Icon name="add" /> Transaction {id}</button>
+            <button key={id} type="button" className="btn btn-bare" disabled={full} onClick={() => setSteps(addTransaction(steps, id))}><Plus className="size-4.5" aria-hidden="true" /> {castOf(scenario).actors[id].name}</button>
           ))}
           {full && <span className="text-xs text-muted">That's the limit of {MAX_STEPS} steps.</span>}
         </div>

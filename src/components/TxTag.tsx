@@ -1,9 +1,8 @@
 import type { TxId } from '../engine/types.ts';
+import { castOf } from '../lib/cast.ts';
+import { useLabStore } from '../store/useLabStore.ts';
 
 export function TxTag({ id }: { id: TxId }) {
-  return (
-    <span data-tx={id} className="inline-block rounded bg-tx/15 px-1.5 font-mono text-xs font-semibold text-tx">
-      {id}
-    </span>
-  );
+  const name = useLabStore((s) => castOf(s.scenario).actors[id].name);
+  return <span data-tx={id} className="inline-block rounded-md bg-tint px-1.5 text-sm font-semibold whitespace-nowrap text-tx">{name}</span>;
 }

@@ -47,7 +47,7 @@ export function StepForm({ step, rowNames, groups, savedNames, onSave, onCancel 
   };
 
   return (
-    <form ref={formBox} onSubmit={submit} data-tx={step.tx} aria-label={`Edit a step of ${step.tx}`} className="rounded-lg border border-tx bg-surface p-3">
+    <form ref={formBox} onSubmit={submit} data-tx={step.tx} aria-label={`Edit a step of ${step.tx}`} className="rounded-lg border border-hue bg-surface p-3">
       <div className="grid grid-cols-2 gap-2">
         <div className="col-span-2">
           <Field label="What it does">

@@ -1,7 +1,7 @@
-import type { AnomalyName, Step, TxId } from '../engine/types.ts';
+import type { AnomalyName, Step } from '../engine/types.ts';
 import type { StepStatus } from '../lib/progress.ts';
 import type { SqlLine } from '../lib/sql.ts';
-import { ANOMALIES } from '../lib/words.ts';
+import { TERMS } from '../lib/words.ts';
 import { SqlText } from './SqlText.tsx';
 import { TxTag } from './TxTag.tsx';
 
@@ -10,7 +10,7 @@ type Props = {
   line: SqlLine;
   status: StepStatus;
   isCurrent: boolean;
-  waitsFor: TxId[];
+  waitsFor: string;
   flags: AnomalyName[];
   actions?: React.ReactNode;
 };
@@ -23,7 +23,7 @@ const NOTE: Partial<Record<StepStatus, string>> = {
 
 export function StepCard({ step, line, status, isCurrent, waitsFor, flags, actions }: Props) {
   const idle = status === 'pending' || status === 'dropped';
-  const note = status === 'waiting' ? `Waiting for ${waitsFor.join(' and ')}` : NOTE[status];
+  const note = status === 'waiting' ? `Waiting for ${waitsFor}` : NOTE[status];
 
   return (
     <div
@@ -33,8 +33,8 @@ export function StepCard({ step, line, status, isCurrent, waitsFor, flags, actio
       className={[
         'scroll-mt-20 scroll-mb-80 rounded-lg border px-3 py-2 lg:scroll-mt-52 lg:scroll-mb-6',
         idle ? 'border-dashed border-line text-muted' : 'border-line bg-surface',
-        isCurrent && 'border-solid !border-tx ring-1 ring-tx',
-        status === 'waiting' && 'border-dashed !border-tx',
+        isCurrent && 'border-solid !border-hue ring-1 ring-hue',
+        status === 'waiting' && 'border-dashed !border-hue',
       ].filter(Boolean).join(' ')}
     >
       <div className="flex items-start gap-2">
@@ -48,7 +48,7 @@ export function StepCard({ step, line, status, isCurrent, waitsFor, flags, actio
       {(note || flags.length > 0) && (
         <div className="mt-1 flex flex-wrap gap-x-3 text-sm font-medium">
           {note && <span className={status === 'waiting' ? 'text-tx' : status === 'killed' ? 'text-bad' : 'text-muted'}>{note}</span>}
-          {flags.map((f) => <span key={f} className="text-bad">{ANOMALIES[f].name}</span>)}
+          {flags.map((f) => <span key={f} className="text-bad">{TERMS[f]}</span>)}
         </div>
       )}
       {actions}

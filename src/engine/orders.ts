@@ -9,10 +9,9 @@ import type { Level, Step, TxId } from './types.ts';
 export type OrderReport = {
   total: number;              // how many orders exist
   tried: number;              // how many we ran, less than total for long schedules
-  broken: number;             // the rule failed at the end
+  bad: number;                // the bug of this scenario happened
   kickedOut: number;          // someone was rolled back who didn't ask for it
-  stuck: number;              // everyone left was waiting
-  example: Step[] | null;     // first order that broke the rule
+  example: Step[] | null;     // first order that went bad
 };
 
 function lanesOf(steps: Step[]): Step[][] {
@@ -54,20 +53,33 @@ function* randomOrders(lanes: Step[][], howMany: number): Generator<Step[]> {
   }
 }
 
-export function tryOrders(scenario: Scenario, steps: Step[], level: Level, limit = 1000): OrderReport {
-  const total = countOrders(steps);
+type Ending = { order: Step[]; bad: boolean; kickedOut: boolean };
+
+function* endings(scenario: Scenario, steps: Step[], level: Level, limit: number): Generator<Ending> {
   const lanes = lanesOf(steps);
-  const report: OrderReport = { total, tried: 0, broken: 0, kickedOut: 0, stuck: 0, example: null };
-  for (const order of total <= limit ? everyOrder(lanes) : randomOrders(lanes, limit)) {
+  for (const order of countOrders(steps) <= limit ? everyOrder(lanes) : randomOrders(lanes, limit)) {
     const end = runAll(createState(scenario.rows, order, level)).at(-1)!;
-    report.tried++;
     const asked = new Set(order.filter((s) => s.op.kind === 'ROLLBACK').map((s) => s.tx));
-    if (Object.values(end.txs).some((t) => t.status === 'ABORTED' && !asked.has(t.id))) report.kickedOut++;
-    if (end.events.at(-1)?.kind === 'STUCK') report.stuck++;
-    if (!scenario.invariant.check(committedRows(end))) {
-      report.broken++;
-      report.example ??= order;
-    }
+    const kickedOut = Object.values(end.txs).some((t) => t.status === 'ABORTED' && !asked.has(t.id));
+    const stuck = end.events.at(-1)?.kind === 'STUCK';
+    // In the deadlock scenario the numbers always add up. What goes wrong is that someone gets rolled back.
+    const bug = scenario.bug === 'DEADLOCK' ? kickedOut : !scenario.invariant.check(committedRows(end));
+    yield { order, bad: bug || stuck, kickedOut };
+  }
+}
+
+export function tryOrders(scenario: Scenario, steps: Step[], level: Level, limit = 1000): OrderReport {
+  const report: OrderReport = { total: countOrders(steps), tried: 0, bad: 0, kickedOut: 0, example: null };
+  for (const { order, bad, kickedOut } of endings(scenario, steps, level, limit)) {
+    report.tried++;
+    if (kickedOut) report.kickedOut++;
+    if (bad) { report.bad++; report.example ??= order; }
   }
   return report;
+}
+
+// Same question, but it stops at the first bad one.
+export function neverGoesBad(scenario: Scenario, steps: Step[], level: Level, limit = 1000): boolean {
+  for (const { bad } of endings(scenario, steps, level, limit)) if (bad) return false;
+  return true;
 }

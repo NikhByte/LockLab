@@ -1,50 +1,57 @@
 import { expect, test } from 'vitest';
-import { doesSameJob, judgeLevel, judgeRewrite, LEVEL_ORDER, rewrites } from './challenges.ts';
-import { tryOrders } from './orders.ts';
-import { lostUpdate, scenarios, writeSkew, type Scenario } from './scenarios.ts';
+import { doesSameJob, judge, LEVEL_ORDER, rewrites } from './challenges.ts';
+import { deadlock, lostUpdate, scenarios, writeSkew } from './scenarios.ts';
 import type { Step } from './types.ts';
 
-const rewrite = (sc: Scenario, steps: Step[], level = rewrites[sc.id]!.level) =>
-  judgeRewrite(sc, steps, level, tryOrders(sc, steps, level));
-
 for (const sc of scenarios) {
-  test(`${sc.id}: the original steps lose and the sample answer wins`, () => {
-    expect(rewrite(sc, sc.steps).won).toBe(false);
-    expect(rewrite(sc, rewrites[sc.id]!.solution)).toEqual({ won: true, text: 'The rule holds in every order and nobody gets rolled back.' });
+  test(`${sc.id}: goes wrong as it starts, and the smarter steps fix it`, () => {
+    expect(judge(sc, sc.steps, sc.startLevel)).toMatchObject({ safe: false, sameJob: true });
+    // A snapshot cancels whoever changes data that moved since its photo, so transfers still get cancelled there.
+    const levels = LEVEL_ORDER.filter((l) => !(sc === deadlock && l === 'REPEATABLE_READ'));
+    for (const level of levels) expect(judge(sc, rewrites[sc.id]!.solution, level).safe).toBe(true);
+  });
+
+  test(`${sc.id}: the smarter steps never get anyone cancelled at their own level`, () => {
+    const { level, solution } = rewrites[sc.id]!;
+    expect(judge(sc, solution, level).report.kickedOut).toBe(0);
   });
 }
 
-test('exactly one level wins each level challenge', () => {
-  const winners = scenarios.filter((sc) => sc.bug !== 'DEADLOCK').map((sc) =>
-    [sc.id, LEVEL_ORDER.filter((l) => judgeLevel(sc, l, tryOrders(sc, sc.steps, l)).won)]);
-  expect(Object.fromEntries(winners)).toEqual({
-    'dirty-read': ['READ_COMMITTED'],
-    'non-repeatable': ['REPEATABLE_READ'],
-    phantom: ['REPEATABLE_READ'],
-    'lost-update': ['REPEATABLE_READ'],
-    'write-skew': ['SERIALIZABLE'],
+test('the weakest level that fixes each scenario', () => {
+  const weakest = scenarios.map((sc) => [sc.id, LEVEL_ORDER.find((l) => judge(sc, sc.steps, l).safe) ?? null]);
+  expect(Object.fromEntries(weakest)).toEqual({
+    'dirty-read': 'READ_COMMITTED',
+    'non-repeatable': 'REPEATABLE_READ',
+    phantom: 'REPEATABLE_READ',
+    'lost-update': 'REPEATABLE_READ',
+    'write-skew': 'SERIALIZABLE',
+    deadlock: null,
   });
+});
+
+test('it says so when a weaker level would already do', () => {
+  expect(judge(lostUpdate, lostUpdate.steps, 'SERIALIZABLE').enough).toBe('REPEATABLE_READ');
+  expect(judge(lostUpdate, lostUpdate.steps, 'REPEATABLE_READ').enough).toBeNull();
 });
 
 test('locking the read is also a valid answer to the double spend', () => {
   const steps = lostUpdate.steps.map((s): Step => (s.op.kind === 'READ' ? { ...s, op: { ...s.op, kind: 'READ_FOR_UPDATE' } } : s));
-  expect(rewrite(lostUpdate, steps).won).toBe(true);
+  expect(judge(lostUpdate, steps, 'READ_COMMITTED').safe).toBe(true);
 });
 
 test('deleting the withdrawal is not a fix', () => {
   const steps = lostUpdate.steps.filter((s) => s.op.kind !== 'WRITE');
   expect(doesSameJob(lostUpdate, steps)).toBe(false);
-  expect(rewrite(lostUpdate, steps).won).toBe(false);
+  expect(judge(lostUpdate, steps, 'READ_COMMITTED').safe).toBe(false);
 });
 
 test('locking the doctors in opposite order swaps write skew for a deadlock', () => {
   const [t1, t2] = (['T1', 'T2'] as const).map((tx) => rewrites['write-skew']!.solution.filter((s) => s.tx === tx));
   const [begin, alice, bob, ...rest] = t2!;
-  const verdict = rewrite(writeSkew, [...t1!, begin!, bob!, alice!, ...rest]);
-  expect(verdict.won).toBe(false);
-  expect(verdict.text).toContain('rolled back');
+  expect(judge(writeSkew, [...t1!, begin!, bob!, alice!, ...rest], 'READ_COMMITTED').report.kickedOut).toBeGreaterThan(0);
 });
 
-test('a rewrite at a stricter level does not count', () => {
-  expect(rewrite(lostUpdate, rewrites['lost-update']!.solution, 'SERIALIZABLE').won).toBe(false);
+test('a forgotten finish leaves people waiting, and that counts as going wrong', () => {
+  const steps = deadlock.steps.filter((s) => !(s.tx === 'T1' && s.op.kind === 'COMMIT'));
+  expect(judge(deadlock, steps, 'READ_COMMITTED').safe).toBe(false);
 });

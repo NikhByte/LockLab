@@ -10,11 +10,7 @@ export type Scenario = {
   rows: Record<string, number>;
   tables: Record<string, TableInfo>;
   steps: Step[];
-  invariant: {
-    label: string;
-    check: (rows: Record<string, number>) => boolean;
-    actual: (rows: Record<string, number>) => string; // the numbers behind the verdict
-  };
+  invariant: { check: (rows: Record<string, number>) => boolean };   // must be true once everyone is done
 };
 
 const schedule = (...list: [TxId, Op][]): Step[] => list.map(([tx, op], i) => ({ id: i + 1, tx, op }));
@@ -40,11 +36,7 @@ export const dirtyRead: Scenario = {
     ['T2', { kind: 'WRITE', key: 'shipped', value: 1, onlyIf: { note: 'money', atLeast: 5000 } }],
     ['T2', COMMIT],
   ),
-  invariant: {
-    label: 'nothing ships unless the wallet has money',
-    check: (r) => !(r.shipped === 1 && (r.wallet ?? 0) < 5000),
-    actual: (r) => `${r.shipped ?? 0} shipped, wallet has ${r.wallet ?? 0}`,
-  },
+  invariant: { check: (r) => !(r.shipped === 1 && (r.wallet ?? 0) < 5000) },
 };
 
 export const nonRepeatable: Scenario = {
@@ -64,11 +56,7 @@ export const nonRepeatable: Scenario = {
     ['T1', { kind: 'WRITE', key: 'bill:charged', value: { note: 'charged', plus: 0 } }],
     ['T1', COMMIT],
   ),
-  invariant: {
-    label: 'price shown = price charged',
-    check: (r) => r['bill:shown'] === r['bill:charged'],
-    actual: (r) => (r['bill:shown'] === undefined ? 'no bill yet' : `shown ${r['bill:shown']}, charged ${r['bill:charged']}`),
-  },
+  invariant: { check: (r) => r['bill:shown'] === r['bill:charged'] },
 };
 
 export const phantom: Scenario = {
@@ -88,11 +76,7 @@ export const phantom: Scenario = {
     ['T1', { kind: 'WRITE', key: 'report:second', value: { note: 'second', plus: 0 } }],
     ['T1', COMMIT],
   ),
-  invariant: {
-    label: 'both counts in the report match',
-    check: (r) => r['report:first'] === r['report:second'],
-    actual: (r) => (r['report:first'] === undefined ? 'no report yet' : `first count ${r['report:first']}, second count ${r['report:second']}`),
-  },
+  invariant: { check: (r) => r['report:first'] === r['report:second'] },
 };
 
 const withdraw = (tx: TxId): [TxId, Op][] => [
@@ -115,11 +99,7 @@ export const lostUpdate: Scenario = {
     ['T2', { kind: 'READ', key: 'balance', as: 'bal' }],
     ...withdraw('T1'), ...withdraw('T2'),
   ),
-  invariant: {
-    label: 'balance + cash handed out = 5000',
-    check: (r) => (r.balance ?? 0) + sum(r, 'cash_out:') === 5000,
-    actual: (r) => `balance ${r.balance ?? 0} + cash ${sum(r, 'cash_out:')} = ${(r.balance ?? 0) + sum(r, 'cash_out:')}`,
-  },
+  invariant: { check: (r) => (r.balance ?? 0) + sum(r, 'cash_out:') === 5000 },
 };
 
 const countDocs: Op = { kind: 'RANGE_READ', prefix: 'doctors:', min: 1, as: 'onCall' };
@@ -135,11 +115,7 @@ export const writeSkew: Scenario = {
     ['T2', { kind: 'WRITE', key: 'doctors:bob', value: 0, onlyIf: { note: 'onCall', atLeast: 2 } }],
     ['T1', COMMIT], ['T2', COMMIT],
   ),
-  invariant: {
-    label: 'at least 1 doctor on call',
-    check: (r) => sum(r, 'doctors:') >= 1,
-    actual: (r) => `${sum(r, 'doctors:')} on call`,
-  },
+  invariant: { check: (r) => sum(r, 'doctors:') >= 1 },
 };
 
 export const deadlock: Scenario = {
@@ -156,11 +132,7 @@ export const deadlock: Scenario = {
     ['T2', { kind: 'INCREMENT', key: 'accounts:A', by: 200 }],
     ['T1', COMMIT], ['T2', COMMIT],
   ),
-  invariant: {
-    label: 'A + B = 2000',
-    check: (r) => sum(r, 'accounts:') === 2000,
-    actual: (r) => `A ${r['accounts:A'] ?? 0} + B ${r['accounts:B'] ?? 0} = ${sum(r, 'accounts:')}`,
-  },
+  invariant: { check: (r) => sum(r, 'accounts:') === 2000 },
 };
 
 // easiest to picture first

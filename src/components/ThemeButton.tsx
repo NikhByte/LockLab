@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon } from './Icon.tsx';
+import { Moon, Sun } from 'lucide-react';
 
 type Theme = 'light' | 'dark';
 
@@ -21,7 +21,7 @@ export function ThemeButton() {
 
   return (
     <button type="button" onClick={flip} className="btn btn-bare max-sm:btn-icon">
-      <Icon name={next === 'dark' ? 'moon' : 'sun'} />
+      {next === 'dark' ? <Moon className="size-5" aria-hidden="true" /> : <Sun className="size-5" aria-hidden="true" />}
       <span className="max-sm:sr-only">{next === 'dark' ? 'Dark mode' : 'Light mode'}</span>
     </button>
   );

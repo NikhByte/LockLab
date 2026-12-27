@@ -1,108 +1,94 @@
-import { useState } from 'react';
-import { judgeLevel, judgeRewrite, rewrites, type Verdict } from '../engine/challenges.ts';
-import { tryOrders, type OrderReport } from '../engine/orders.ts';
-import type { EngineState, Step } from '../engine/types.ts';
+import { Camera, EyeOff, Shield, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { rewrites } from '../engine/challenges.ts';
+import type { Level } from '../engine/types.ts';
+import { castOf, LEVELS } from '../lib/cast.ts';
 import { sameLanes } from '../lib/editSteps.ts';
-import { LEVELS } from '../lib/words.ts';
-import { showView } from '../lib/showView.ts';
+import { scrollToId } from '../lib/scrollTo.ts';
+import { useRememberFixed, useVerdict } from '../lib/useVerdict.ts';
 import { useLabStore } from '../store/useLabStore.ts';
 
-type Goal = 'level' | 'steps';
-type Result = { film: EngineState[]; report: OrderReport; goal: Goal | null; verdict: Verdict | null };
+const ICONS: Record<Level, LucideIcon> = { READ_UNCOMMITTED: EyeOff, READ_COMMITTED: Shield, REPEATABLE_READ: Camera, SERIALIZABLE: ShieldCheck };
+const count = (n: number) => n.toLocaleString('en-IN');
 
-const count = (n: number) => n.toLocaleString('en');
-
-function ReportText({ report }: { report: OrderReport }) {
-  const pool = report.tried < report.total
-    ? `${count(report.tried)} orders picked at random out of ${count(report.total)}`
-    : `${count(report.total)} possible ${report.total === 1 ? 'order' : 'orders'}`;
+function Levels() {
+  const level = useLabStore((s) => s.level);
+  const setLevel = useLabStore((s) => s.setLevel);
   return (
-    <p>
-      {report.broken === 0 ? `The rule held in all ${pool}.` : `The rule broke in ${count(report.broken)} of ${pool}.`}
-      {report.kickedOut > 0 && ` Someone got rolled back in ${count(report.kickedOut)}.`}
-      {report.stuck > 0 && ` Everyone got stuck in ${count(report.stuck)}.`}
-    </p>
+    <fieldset>
+      <legend className="mb-2 font-semibold">Protection</legend>
+      <div className="grid gap-1.5 sm:max-xl:grid-cols-2">
+        {LEVELS.map((l) => {
+          const Icon = ICONS[l.id];
+          return (
+            <label key={l.id} className="relative flex items-start gap-3 rounded-xl border border-line px-3 py-2 hover:border-edge has-checked:border-ink has-checked:bg-surface has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
+              <input type="radio" name="level" checked={l.id === level} onChange={() => setLevel(l.id)} aria-label={l.name}
+                className="absolute inset-0 cursor-pointer appearance-none rounded-xl outline-none" />
+              <Icon className={`mt-0.5 size-5 shrink-0 ${l.id === level ? '' : 'text-muted'}`} aria-hidden="true" />
+              <span className="min-w-0">
+                <span className="block font-semibold">{l.name}</span>
+                <span className="block text-sm leading-snug text-muted">{l.means}</span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 
-function GoalCard({ title, text, solved, children }: { title: string; text: string; solved: boolean; children?: React.ReactNode }) {
+function SmarterSteps() {
+  const { scenario, steps, setSteps } = useLabStore();
+  const { solution } = rewrites[scenario.id]!;
+  const isOn = sameLanes(steps, solution);
   return (
-    <li className={`rounded-xl border bg-surface px-4 py-3 ${solved ? 'border-good' : 'border-line'}`}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="font-medium">{title}</h3>
-        {solved && <span className="text-sm font-medium text-good">Solved</span>}
+    <label className="relative flex items-start gap-3">
+      <input type="checkbox" role="switch" checked={isOn} onChange={() => setSteps(isOn ? scenario.steps : solution)} className="peer switch mt-0.5" aria-label="Smarter steps" />
+      <span className="min-w-0">
+        <span className="block font-semibold">Smarter steps</span>
+        <span className="block text-sm leading-snug text-muted">{castOf(scenario).better}</span>
+      </span>
+    </label>
+  );
+}
+
+function EveryTiming() {
+  const { setSteps, play } = useLabStore();
+  const verdict = useVerdict();
+  useRememberFixed(verdict);
+  const { report, safe, sameJob, enough } = verdict;
+  const share = (report.bad / report.tried) * 100;
+  const lighter = LEVELS.find((l) => l.id === enough);
+
+  return (
+    <div role="status">
+      <h3 className="font-semibold">In every possible timing</h3>
+      <div className="mt-2 flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+        {share > 0 && <span className="bg-bad" style={{ width: `${Math.max(share, 3)}%` }} />}
+        <span className="flex-1 bg-good" />
       </div>
-      <p className="mt-0.5">{text}</p>
-      {children}
-    </li>
+      <p className={`mt-2 text-lg leading-snug font-semibold ${report.bad > 0 ? 'text-bad' : 'text-good'}`}>
+        {report.bad > 0 ? `${count(report.bad)} of ${count(report.tried)} go wrong` : `All ${count(report.tried)} go well`}
+      </p>
+      <p className="mt-0.5 text-sm leading-snug text-muted">
+        {!sameJob && 'But the steps no longer do the same job as before. '}
+        {report.bad === 0 && report.kickedOut > 0 && `In ${count(report.kickedOut)} of them someone gets cancelled and has to try again. `}
+        {safe && lighter && `${lighter.name} protection would already be enough. `}
+        {report.bad > 0 && 'The same steps can overlap in many ways. A real fix works in all of them.'}
+      </p>
+      {report.example && (
+        <button type="button" className="link mt-1 text-sm" onClick={() => { setSteps(report.example!); play(); scrollToId('top'); }}>Watch one go wrong</button>
+      )}
+    </div>
   );
 }
 
 export function FixPanel() {
-  const { scenario, steps, level, history, solved, setLevel, setSteps, togglePlay, markSolved } = useLabStore();
-  const [result, setResult] = useState<Result | null>(null);
-  const fresh = result?.film === history ? result : null;   // any change makes the old answer stale
-
-  const rewrite = rewrites[scenario.id]!;
-  const hasLevelGoal = scenario.bug !== 'DEADLOCK';   // no level prevents deadlocks
-  const levelName = LEVELS.find((l) => l.id === rewrite.level)!.name;
-
-  const check = () => {
-    const report = tryOrders(scenario, steps, level);
-    const goal: Goal | null = !sameLanes(scenario.steps, steps) ? 'steps' : hasLevelGoal ? 'level' : null;
-    const verdict = goal === 'steps' ? judgeRewrite(scenario, steps, level, report)
-      : goal === 'level' ? judgeLevel(scenario, level, report) : null;
-    if (goal && verdict?.won) markSolved(`${scenario.id}:${goal}`);
-    setResult({ film: history, report, goal, verdict });
-  };
-
-  const watch = (order: Step[]) => {
-    setSteps(order);
-    showView('steps');
-    togglePlay();
-  };
-  const showAnswer = () => {
-    setLevel(rewrite.level);
-    setSteps(rewrite.solution);
-    showView('steps');
-  };
-
   return (
-    <section aria-labelledby="fix-title">
-      <h2 id="fix-title" className="text-lg font-semibold">Fix the bug</h2>
-      <p className="mt-1 max-w-prose">
-        One good run proves nothing, because these bugs only show up in some orders. A real fix holds in all of them.
-      </p>
-
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button type="button" onClick={check} className="btn btn-line">Try every order</button>
-        <div role="status" className="min-w-0 flex-1 basis-72">
-          {fresh && <>
-            <ReportText report={fresh.report} />
-            {fresh.verdict && <p className={`font-medium ${fresh.verdict.won ? 'text-good' : ''}`}>{fresh.verdict.text}</p>}
-            {fresh.report.example && (
-              <button type="button" className="link" onClick={() => watch(fresh.report.example!)}>Play an order that breaks it</button>
-            )}
-          </>}
-        </div>
-      </div>
-
-      <ul className="mt-4 grid gap-3 md:grid-cols-2">
-        {hasLevelGoal && (
-          <GoalCard title="Change only the level" solved={solved.includes(`${scenario.id}:level`)}
-            text="Leave the steps alone. Find the weakest level where the rule holds in every order." />
-        )}
-        <GoalCard title="Change only the steps" solved={solved.includes(`${scenario.id}:steps`)}
-          text={`Stay at ${levelName}. The rule must hold, nobody gets rolled back, and every transaction still does its job.`}>
-          <details className="mt-2">
-            <summary className="font-medium">Give me a hint</summary>
-            <p className="mt-1">{rewrite.hint}</p>
-            <button type="button" className="link" onClick={showAnswer}>
-              Show me one answer
-            </button>
-          </details>
-        </GoalCard>
-      </ul>
-    </section>
+    <aside id="fix" aria-labelledby="fix-title" className="flex scroll-mt-4 flex-col gap-5 rounded-2xl border border-line bg-stage p-4 xl:self-start">
+      <h2 id="fix-title" className="text-xl font-semibold">Fix it</h2>
+      <Levels />
+      <SmarterSteps />
+      <div className="border-t border-line pt-4"><EveryTiming /></div>
+    </aside>
   );
 }

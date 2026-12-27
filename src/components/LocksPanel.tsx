@@ -2,15 +2,14 @@ import type { Lock } from '../engine/types.ts';
 import { useNow } from '../store/useLabStore.ts';
 import { TxTag } from './TxTag.tsx';
 
-const WORD: Record<Lock['mode'], string> = { S: 'shared', X: 'exclusive' };
+const WORD: Record<Lock['mode'], string> = { S: 'a shared lock', X: 'an exclusive lock' };
 
 function Row({ lock, waiting, verb }: { lock: Lock; waiting?: boolean; verb: string }) {
   return (
-    <li className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm ${waiting ? 'border-dashed border-muted text-muted' : 'border-line bg-surface'}`}>
+    <li className={`flex flex-wrap items-center gap-x-2 rounded-lg border px-2.5 py-1.5 text-sm ${waiting ? 'border-dashed border-muted text-muted' : 'border-line bg-surface'}`}>
       <TxTag id={lock.tx} />
-      <span>{verb}</span>
-      <span><b className="font-mono font-semibold">{lock.mode}</b> <span className="text-muted">({WORD[lock.mode]})</span></span>
-      <span className="ml-auto truncate font-mono text-xs">{lock.key}</span>
+      <span>{verb} {WORD[lock.mode]}</span>
+      <span className="ml-auto font-mono text-xs">{lock.key}</span>
     </li>
   );
 }

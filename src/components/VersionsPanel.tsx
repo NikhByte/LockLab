@@ -6,7 +6,7 @@ import { TxTag } from './TxTag.tsx';
 function VersionCard({ v, now }: { v: Version; now: EngineState }) {
   const dead = isDead(now, v);
   const draft = !dead && committedAt(now, v) === null;
-  const state = dead ? 'rolled back' : draft ? 'uncommitted' : v.by === 'SETUP' ? 'from the start' : 'committed';
+  const state = dead ? 'rolled back' : draft ? 'not final' : v.by === 'SETUP' ? 'from the start' : 'committed';
   const running = Object.values(now.txs).filter((t) => t.status === 'ACTIVE' || t.status === 'BLOCKED');
   const seenBy = running.filter((t) => visibleVersion(now, t, v.key)?.id === v.id);
 
@@ -20,8 +20,8 @@ function VersionCard({ v, now }: { v: Version; now: EngineState }) {
         <div className="flex items-center gap-1 text-xs text-muted">{v.by !== 'SETUP' && <TxTag id={v.by} />}{state}</div>
       </div>
       {seenBy.length > 0 && (
-        <div className="mt-1 flex items-center gap-1 text-xs text-muted">
-          {seenBy.map((t) => <TxTag key={t.id} id={t.id} />)} {seenBy.length > 1 ? 'see this' : 'sees this'}
+        <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted">
+          Seen by {seenBy.map((t) => <TxTag key={t.id} id={t.id} />)}
         </div>
       )}
     </li>

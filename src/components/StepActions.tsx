@@ -1,7 +1,7 @@
 import type { Step } from '../engine/types.ts';
 import { moveStep, removeStep } from '../lib/editSteps.ts';
 import { useLabStore } from '../store/useLabStore.ts';
-import { Icon } from './Icon.tsx';
+import { ChevronDown, ChevronUp, Pencil, X } from 'lucide-react';
 
 const small = 'btn btn-icon btn-bare';
 
@@ -17,10 +17,10 @@ export function StepActions({ step, position, total, onEdit }: { step: Step; pos
 
   return (
     <div className="mt-1 -ml-2 flex text-muted">
-      <button type="button" id={`move-${step.id}--1`} className={small} disabled={position === 1} onClick={() => move(-1)} aria-label={`Move step ${position} earlier`} title="Move earlier"><Icon name="up" /></button>
-      <button type="button" id={`move-${step.id}-1`} className={small} disabled={position === total} onClick={() => move(1)} aria-label={`Move step ${position} later`} title="Move later"><Icon name="down" /></button>
-      <button type="button" className={small} onClick={onEdit} aria-label={`Edit step ${position}`} title="Edit"><Icon name="edit" /></button>
-      <button type="button" className={small} onClick={() => setSteps(removeStep(steps, step.id))} aria-label={`Delete step ${position}`} title="Delete"><Icon name="remove" /></button>
+      <button type="button" id={`move-${step.id}--1`} className={small} disabled={position === 1} onClick={() => move(-1)} aria-label={`Move step ${position} earlier`} title="Move earlier"><ChevronUp className="size-5" aria-hidden="true" /></button>
+      <button type="button" id={`move-${step.id}-1`} className={small} disabled={position === total} onClick={() => move(1)} aria-label={`Move step ${position} later`} title="Move later"><ChevronDown className="size-5" aria-hidden="true" /></button>
+      <button type="button" className={small} onClick={onEdit} aria-label={`Edit step ${position}`} title="Edit"><Pencil className="size-4.5" aria-hidden="true" /></button>
+      <button type="button" className={small} onClick={() => setSteps(removeStep(steps, step.id))} aria-label={`Delete step ${position}`} title="Delete"><X className="size-5" aria-hidden="true" /></button>
     </div>
   );
 }

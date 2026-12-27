@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import { createState, runAll } from '../engine/scheduler.ts';
 import { scenarios, type Scenario } from '../engine/scenarios.ts';
 import type { EngineState, Level, Step } from '../engine/types.ts';
-import type { View } from '../lib/showView.ts';
 import { readSolved, writeSolved } from '../lib/solved.ts';
 
 type LabStore = {
@@ -13,8 +12,7 @@ type LabStore = {
   history: EngineState[];   // every state from start to finish, already computed
   cursor: number;           // the one on screen
   playing: boolean;
-  view: View;               // which part small screens show
-  solved: string[];         // 'lost-update:level', 'lost-update:steps', ...
+  solved: string[];         // ids of the stories this browser has fixed
   load: (id: string, level?: Level, steps?: Step[]) => void;
   setLevel: (level: Level) => void;
   setSteps: (steps: Step[]) => void;
@@ -23,10 +21,10 @@ type LabStore = {
   back: () => void;
   goTo: (cursor: number) => void;
   reset: () => void;
+  play: () => void;         // from the start
   togglePlay: () => void;
   tick: () => void;
   markSolved: (key: string) => void;
-  setView: (view: View) => void;
 };
 
 const film = (scenario: Scenario, steps: Step[], level: Level) => ({
@@ -44,7 +42,6 @@ export const useLabStore = create<LabStore>()((set, get) => {
     ...film(first, first.steps, first.startLevel),
     cursor: 0,
     earlier: [],
-    view: 'steps',
     solved: readSolved(),
 
     load: (id, level, steps) => {
@@ -70,6 +67,7 @@ export const useLabStore = create<LabStore>()((set, get) => {
     back: () => goTo(get().cursor - 1),
     goTo,
     reset: () => goTo(0),
+    play: () => set({ cursor: 0, playing: last() > 0 }),
     togglePlay: () => set((s) => ({
       playing: !s.playing,
       cursor: !s.playing && s.cursor === last() ? 0 : s.cursor,   // play at the end starts over
@@ -85,7 +83,6 @@ export const useLabStore = create<LabStore>()((set, get) => {
       writeSolved(solved);
       set({ solved });
     },
-    setView: (view) => set({ view }),
   };
 });
 
