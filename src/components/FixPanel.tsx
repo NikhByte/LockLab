@@ -1,9 +1,11 @@
 import { Camera, EyeOff, Shield, ShieldCheck, type LucideIcon } from 'lucide-react';
-import { rewrites } from '../engine/challenges.ts';
+import { useMemo } from 'react';
 import type { Level } from '../engine/types.ts';
-import { castOf, LEVELS } from '../lib/cast.ts';
+import { LEVELS } from '../lib/cast.ts';
+import { mineOf } from '../lib/compile.ts';
 import { sameLanes } from '../lib/editSteps.ts';
 import { scrollToId } from '../lib/scrollTo.ts';
+import { smarterOf } from '../lib/smarter.ts';
 import { useRememberFixed, useVerdict } from '../lib/useVerdict.ts';
 import { useLabStore } from '../store/useLabStore.ts';
 
@@ -38,14 +40,15 @@ function Levels() {
 
 function SmarterSteps() {
   const { scenario, steps, setSteps } = useLabStore();
-  const { solution } = rewrites[scenario.id]!;
-  const isOn = sameLanes(steps, solution);
+  const smarter = useMemo(() => smarterOf(scenario), [scenario]);
+  if (!smarter) return null;   // nothing to improve, or nothing that would help
+  const isOn = sameLanes(steps, smarter.steps);
   return (
     <label className="relative flex items-start gap-3">
-      <input type="checkbox" role="switch" checked={isOn} onChange={() => setSteps(isOn ? scenario.steps : solution)} className="peer switch mt-0.5" aria-label="Smarter steps" />
+      <input type="checkbox" role="switch" checked={isOn} onChange={() => setSteps(isOn ? scenario.steps : smarter.steps)} className="peer switch mt-0.5" aria-label="Smarter steps" />
       <span className="min-w-0">
         <span className="block font-semibold">Smarter steps</span>
-        <span className="block text-sm leading-snug text-muted">{castOf(scenario).better}</span>
+        <span className="block text-sm leading-snug text-muted">{smarter.text}</span>
       </span>
     </label>
   );
@@ -54,7 +57,7 @@ function SmarterSteps() {
 function EveryTiming() {
   const { setSteps, play } = useLabStore();
   const verdict = useVerdict();
-  useRememberFixed(verdict);
+  useRememberFixed(verdict, mineOf(useLabStore((s) => s.scenario)) === undefined);
   const { report, safe, sameJob, enough } = verdict;
   const share = (report.bad / report.tried) * 100;
   const lighter = LEVELS.find((l) => l.id === enough);
@@ -73,6 +76,7 @@ function EveryTiming() {
         {!sameJob && 'But the steps no longer do the same job as before. '}
         {report.bad === 0 && report.kickedOut > 0 && `In ${count(report.kickedOut)} of them someone gets cancelled and has to try again. `}
         {safe && lighter && `${lighter.name} protection would already be enough. `}
+        {report.tried < report.total && `Picked at random from ${count(report.total)}. `}
         {report.bad > 0 && 'The same steps can overlap in many ways. A real fix works in all of them.'}
       </p>
       {report.example && (
@@ -84,11 +88,10 @@ function EveryTiming() {
 
 export function FixPanel() {
   return (
-    <aside id="fix" aria-labelledby="fix-title" className="flex scroll-mt-4 flex-col gap-5 rounded-2xl border border-line bg-stage p-4 xl:gap-4">
-      <h2 id="fix-title" className="text-xl font-semibold">Fix it</h2>
+    <>
       <Levels />
       <SmarterSteps />
       <div className="border-t border-line pt-4 xl:mt-auto"><EveryTiming /></div>
-    </aside>
+    </>
   );
 }

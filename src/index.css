@@ -88,7 +88,7 @@
   .btn:active:not(:disabled) { translate: 0 1px; scale: 0.985; }
 
   .link { @apply font-medium underline decoration-1 underline-offset-4 hover:decoration-2; }
-  .field { @apply min-h-10 w-full rounded-lg border border-edge bg-bg px-2.5 text-base; }
+  .field { @apply min-h-10 w-full rounded-lg border border-edge bg-surface px-2.5 text-base; }
   .field[aria-invalid="true"] { @apply border-bad; }
 
   /* thumbs need bigger targets than mouse pointers */

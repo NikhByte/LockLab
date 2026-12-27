@@ -1,13 +1,18 @@
 import { ArrowLeft, ArrowRight, Pause, Play, RotateCcw } from 'lucide-react';
-import { useEffect } from 'react';
-import { LEVEL_ORDER, rewrites } from '../engine/challenges.ts';
+import { useEffect, useMemo } from 'react';
+import { LEVEL_ORDER } from '../engine/challenges.ts';
+import { neverGoesBad } from '../engine/orders.ts';
 import { scenarios } from '../engine/scenarios.ts';
 import { castOf, LEVELS, PROBLEMS } from '../lib/cast.ts';
+import { mineOf } from '../lib/compile.ts';
+import { sameLanes } from '../lib/editSteps.ts';
 import { goalOf } from '../lib/goal.ts';
 import { scrollToId } from '../lib/scrollTo.ts';
+import { smarterOf } from '../lib/smarter.ts';
 import { tell } from '../lib/tell.ts';
 import { useVerdict } from '../lib/useVerdict.ts';
 import { useLabStore, useNow } from '../store/useLabStore.ts';
+import { usePlayground } from '../store/usePlayground.ts';
 
 const STEP_MS = 1800;
 
@@ -38,23 +43,31 @@ function Ending() {
   const { scenario, steps, level, history, load, setLevel, setSteps, play } = useLabStore();
   const verdict = useVerdict();
   const goal = goalOf(scenario, steps, history.at(-1)!, true);
-  const stronger = LEVEL_ORDER[LEVEL_ORDER.indexOf(level) + 1];
-  const next = scenarios[scenarios.indexOf(scenario) + 1];
+  const setTab = usePlayground((s) => s.setTab);
+  const mine = mineOf(scenario);
   const act = (change: () => void) => () => { change(); play(); scrollToId('top'); };
 
-  const [text, tone, label, onClick]: [string, string, string | null, () => void] =
-    goal.state === 'broken' && (scenario.bug === 'DEADLOCK' || !stronger)
-      ? [castOf(scenario).broken, 'text-bad', 'Try smarter steps', act(() => setSteps(rewrites[scenario.id]!.solution))]
-      : goal.state === 'broken'
-        ? [castOf(scenario).broken, 'text-bad', `Try ${LEVELS.find((l) => l.id === stronger)!.name.toLowerCase()} protection`, act(() => setLevel(stronger!))]
-        : verdict.safe
-          ? ['Fixed. This works no matter how the timing falls.', 'text-good', next ? 'Next story' : null, () => { load(next!.id); scrollToId('top'); }]
-          : ['It worked this time, but only by luck.', '', 'Watch it go wrong', act(() => setSteps(verdict.report.example ?? steps))];
+  const broken = goal.state === 'broken';
+  // the weakest protection that would have helped, if any does
+  const cure = useMemo(() => (broken ? LEVEL_ORDER.slice(LEVEL_ORDER.indexOf(level) + 1).find((l) => neverGoesBad(scenario, steps, l)) : undefined), [broken, scenario, steps, level]);
+  const smarter = useMemo(() => (broken && !cure ? smarterOf(scenario) : null), [broken, cure, scenario]);
+
+  const next = (): { label: string; onClick: () => void } | null => {
+    if (cure) return { label: `Try ${LEVELS.find((l) => l.id === cure)!.name.toLowerCase()} protection`, onClick: act(() => setLevel(cure)) };
+    if (smarter && !sameLanes(steps, smarter.steps)) return { label: 'Try smarter steps', onClick: act(() => setSteps(smarter.steps)) };
+    if (broken) return mine ? { label: 'Change the scenario', onClick: () => { setTab('make'); requestAnimationFrame(() => scrollToId('rail')); } } : null;
+    if (!verdict.safe) return { label: 'Watch it go wrong', onClick: act(() => setSteps(verdict.report.example ?? steps)) };
+    const story = mine ? undefined : scenarios[scenarios.indexOf(scenario) + 1];
+    return story ? { label: 'Next story', onClick: () => { load(story.id); scrollToId('top'); } } : null;
+  };
+  const [text, tone] = broken ? [castOf(scenario).broken, 'text-bad']
+    : verdict.safe ? [`${mine ? '' : 'Fixed. '}This works no matter how the timing falls.`, 'text-good'] : ['It worked this time, but only by luck.', ''];
+  const button = next();
 
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
       <p className={`text-lg leading-snug font-semibold ${tone}`}>{text}</p>
-      {label && <button type="button" className="btn btn-main" onClick={onClick}>{label}</button>}
+      {button && <button type="button" className="btn btn-main" onClick={button.onClick}>{button.label}</button>}
     </div>
   );
 }

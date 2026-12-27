@@ -3,6 +3,7 @@ import { waitForEdges } from '../engine/deadlock.ts';
 import type { EngineState, Op, TxId } from '../engine/types.ts';
 import { addStep, addTransaction, replaceOp } from '../lib/editSteps.ts';
 import { castOf } from '../lib/cast.ts';
+import { mineOf } from '../lib/compile.ts';
 import { MAX_STEPS } from '../lib/parseStep.ts';
 import { stepStatuses } from '../lib/progress.ts';
 import { toSql } from '../lib/sql.ts';
@@ -49,6 +50,7 @@ export function Timeline() {
   const currentId = now.events.at(-1)?.stepId;
   const columns = { '--lanes': Math.max(1, lanes.length) } as React.CSSProperties;
 
+  const made = mineOf(scenario) !== undefined;   // its steps are edited in the maker, here only their order
   const changed = steps !== scenario.steps;
   const tucked = !editing && !changed && !canUndo;   // on small screens the edit button moves up beside the lanes
   const full = steps.length >= MAX_STEPS;
@@ -76,7 +78,7 @@ export function Timeline() {
           <button type="button" className="btn btn-bare" onClick={() => { setSteps(scenario.steps); setOpenId(null); }}>Back to the original</button>
         )}
         <button type="button" className="btn btn-bare" aria-pressed={editing} onClick={() => { setEditing(!editing); setOpenId(null); }}>
-          {!editing && <Pencil className="size-4.5" aria-hidden="true" />} {editing ? 'Done editing' : <span className={tucked ? 'max-lg:sr-only' : ''}>Edit steps</span>}
+          {!editing && <Pencil className="size-4.5" aria-hidden="true" />} {editing ? made ? 'Done' : 'Done editing' : <span className={tucked ? 'max-lg:sr-only' : ''}>{made ? 'Change the order' : 'Edit steps'}</span>}
         </button>
       </div>
       <div className={`mb-2 grid grid-cols-[repeat(var(--lanes),minmax(0,1fr))] gap-3 lg:pl-9 ${tucked ? 'max-lg:pr-12' : ''}`}>
@@ -101,7 +103,7 @@ export function Timeline() {
                   isCurrent={step.id === currentId}
                   waitsFor={waitsFor(step.tx)}
                   flags={now.events.filter((e) => e.stepId === step.id).flatMap((e) => e.anomalies)}
-                  actions={editing && <StepActions step={step} position={i + 1} total={steps.length} onEdit={() => setOpenId(step.id)} />}
+                  actions={editing && <StepActions step={step} position={i + 1} total={steps.length} onEdit={made ? undefined : () => setOpenId(step.id)} />}
                 />
               )}
             </div>
@@ -109,7 +111,7 @@ export function Timeline() {
         ))}
       </ol>
       {steps.length === 0 && <p className="text-sm text-muted">No steps yet.</p>}
-      {editing && (
+      {editing && !made && (
         <div className="mt-3 flex flex-wrap items-center gap-1 lg:pl-9">
           {lanes.map((id) => (
             <button key={id} type="button" className="btn btn-bare" disabled={full} onClick={() => add(id)}><Plus className="size-4.5" aria-hidden="true" /> Step for {castOf(scenario).actors[id].name}</button>

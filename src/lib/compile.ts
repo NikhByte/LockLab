@@ -1,6 +1,6 @@
 import {
-  Armchair, BedDouble, CalendarDays, CircleCheck, CircleUser, CreditCard, Landmark, Package, ShoppingCart, Tag, Ticket, TicketPercent,
-  Truck, User, Users, Wallet, type LucideIcon,
+  Armchair, BedDouble, CalendarDays, CircleCheck, CircleUser, CreditCard, Database, Landmark, Package, ShoppingCart, Tag, Ticket, TicketPercent,
+  Truck, User, Wallet, type LucideIcon,
 } from 'lucide-react';
 import { committedRows } from '../engine/mvcc.ts';
 import { tryOrders } from '../engine/orders.ts';
@@ -115,7 +115,7 @@ const ICONS: [RegExp, LucideIcon][] = [
   [/wallet|cash|paid|pocket/i, Wallet], [/account|bank|balance|fund/i, Landmark], [/order|cart|basket/i, ShoppingCart], [/price|cost|charge|fee/i, Tag],
   [/date|day|slot|leave|shift|booking/i, CalendarDays], [/deliver|ship/i, Truck], [/admin|user|member|owner|access/i, CircleUser], [/card|payment/i, CreditCard],
 ];
-const iconFor = (t: Thing): LucideIcon =>
+export const iconFor = (t: Thing): LucideIcon =>
   ICONS.find(([word]) => word.test(t.name))?.[1] ?? (t.unit === 'money' ? Wallet : t.unit === 'yesno' ? CircleCheck : Package);
 
 function castFor(mine: Mine, key: (id: string) => string): Cast {
@@ -133,7 +133,7 @@ function castFor(mine: Mine, key: (id: string) => string): Cast {
     // one or two things get a card each, more share one
     blocks: cells.length <= 2
       ? cells.map((c) => ({ id: c.key, title: c.label, icon: c.icon, cells: [c] }))
-      : [{ id: 'shared', title: 'Shared by everyone', icon: Users, cells }],
+      : [{ id: 'shared', title: 'The data', icon: Database, cells }],
     notes: Object.fromEntries(mine.things.flatMap((t) => [
       [`${key(t.id)}_seen`, (v: number) => `Saw ${t.name}: ${showAs(t.unit)(v)}`],
       [`${key(t.id)}_ok`, (v: number) => (v ? `${t.name}: there was enough` : `${t.name}: not enough`)],
@@ -151,6 +151,7 @@ export function storyOf(mine: Mine): string {
   const touches = (p: Mine['people'][number], id: string) => p.actions.some((a) => a.thing === id || (a.do === 'copy' && a.from === id));
   const shared = mine.things.filter((t) => mine.people.filter((p) => touches(p, t.id)).length > 1).map((t) => t.name);
   const who = list(mine.people.map((p) => p.name));
+  if (mine.people.some((p) => p.actions.length === 0)) return 'Give everyone at least one step to see what happens.';
   return shared.length > 0 ? `${who} use ${list(shared)} at the same moment.` : `${who} never touch the same data, so they can't get in each other's way.`;
 }
 

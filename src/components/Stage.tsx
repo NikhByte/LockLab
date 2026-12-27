@@ -105,7 +105,7 @@ export function Stage() {
   useEffect(() => {
     if (cursor === 0) return;
     const deck = document.querySelector('[data-deck]')!;
-    if (getComputedStyle(deck).position !== 'fixed' || !frame.current) return;
+    if (getComputedStyle(deck).position !== 'fixed' || deck.getBoundingClientRect().height === 0 || !frame.current) return;
     const { top, bottom } = frame.current.getBoundingClientRect();
     if (bottom > deck.getBoundingClientRect().top && top > 8) scrollToId('picture');
   }, [cursor]);

@@ -25,8 +25,9 @@ export function useVerdict(): Verdict {
   return useMemo(() => verdictFor(owner, steps, level), [owner, steps, level]);
 }
 
-export function useRememberFixed(verdict: Verdict): void {
+// Only for the stories. What somebody made keeps changing, so a tick there would soon be wrong.
+export function useRememberFixed(verdict: Verdict, isStory: boolean): void {
   const id = useLabStore((s) => s.scenario.id);
   const markSolved = useLabStore((s) => s.markSolved);
-  useEffect(() => { if (verdict.safe) markSolved(id); }, [verdict, id, markSolved]);
+  useEffect(() => { if (isStory && verdict.safe) markSolved(id); }, [verdict, isStory, id, markSolved]);
 }
