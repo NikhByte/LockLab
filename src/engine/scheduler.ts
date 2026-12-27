@@ -1,4 +1,4 @@
-import type { AnomalyName, EngineState, LabEvent, Level, Lock, Op, ReadRecord, Step, Tx, TxId } from './types.ts';
+import type { AnomalyName, EngineState, LabEvent, Level, Lock, Op, ReadRecord, Step, Tx, TxId, Version } from './types.ts';
 import { committedAt, isDead, latestCommitted, visibleVersion } from './mvcc.ts';
 import { acquire, blockers, covers, releaseAll } from './locks.ts';
 import { findCycle, waitForEdges } from './deadlock.ts';
@@ -29,6 +29,12 @@ function abort(s: EngineState, tx: Tx): void {
   tx.status = 'ABORTED';
   releaseAll(s, tx.id);
   s.todo = s.todo.filter((st) => st.tx !== tx.id);
+}
+
+function origin(s: EngineState, reader: Tx, v: Version): string {
+  if (v.by === 'SETUP') return 'there from the start';
+  if (v.by === reader.id) return 'its own write';
+  return committedAt(s, v) === null ? `${v.by}'s uncommitted write` : `committed by ${v.by}`;
 }
 
 export function step(prev: EngineState): EngineState {
@@ -115,7 +121,7 @@ export function step(prev: EngineState): EngineState {
       const rec: ReadRecord = { tx: tx.id, range: null, min: 0, seen: v ? { [op.key]: v.id } : {} };
       const bad = checkRead(s, tx, rec);
       s.reads.push(rec);
-      return say(tx.id, 'OK', v ? `${tx.id} reads ${op.key} = ${v.value} (v${v.id}, by ${v.by}).` : `${tx.id} finds no ${op.key}.`, bad);
+      return say(tx.id, 'OK', v ? `${tx.id} reads ${op.key} = ${v.value} (v${v.id}, ${origin(s, tx, v)}).` : `${tx.id} finds no ${op.key}.`, bad);
     }
 
     case 'RANGE_READ': {

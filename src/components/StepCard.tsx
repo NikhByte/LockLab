@@ -33,12 +33,11 @@ export function StepCard({ step, line, status, isCurrent, waitsFor, flags }: Pro
         idle ? 'border-dashed border-line text-muted' : 'border-line bg-surface',
         isCurrent && 'border-solid !border-tx ring-1 ring-tx',
         status === 'waiting' && 'border-dashed !border-tx',
-        status === 'dropped' && 'line-through',
       ].filter(Boolean).join(' ')}
     >
       <div className="flex items-start gap-2">
         <span className="lg:hidden"><TxTag id={step.tx} /></span>
-        <div className="min-w-0 flex-1">
+        <div className={`min-w-0 flex-1 ${status === 'dropped' ? 'line-through' : ''}`}>
           {line.guard && <div className="font-mono text-[13px] leading-5 text-muted">{line.guard}</div>}
           <SqlText sql={line.sql} />
           {line.saves && <div className="font-mono text-xs leading-5 text-muted">saved as {line.saves}</div>}
