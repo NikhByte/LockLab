@@ -217,3 +217,20 @@ test('nothing sticks out sideways and nothing overlaps the data, from tiny to wi
     }
   }
 });
+
+test('big screens are filled, and the whole story fits without scrolling', async ({ page }) => {
+  for (const [width, height] of [[1920, 929], [2549, 1239], [2560, 1440], [3440, 1440]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const title of ['The double spend', 'The surprise order']) {
+      await open(page, title);
+      await steps(page, 5);
+      const { wide, area, scroll } = await page.evaluate(() => {
+        const nav = document.querySelector('nav')!.getBoundingClientRect(), pic = document.querySelector('#picture')!.getBoundingClientRect();
+        return { wide: nav.width / innerWidth, area: (pic.width * pic.height) / (innerWidth * innerHeight), scroll: document.documentElement.scrollHeight - innerHeight };
+      });
+      expect(wide, `width used at ${width}x${height}`).toBeGreaterThan(0.8);
+      expect(area, `picture at ${width}x${height}`).toBeGreaterThan(0.25);
+      expect(scroll, `scrolling at ${width}x${height} in ${title}`).toBeLessThanOrEqual(0);
+    }
+  }
+});
