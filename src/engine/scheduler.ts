@@ -1,0 +1,166 @@
+import type { AnomalyName, EngineState, LabEvent, Level, Lock, Op, ReadRecord, Step, Tx, TxId } from './types.ts';
+import { committedAt, isDead, latestCommitted, visibleVersion } from './mvcc.ts';
+import { acquire, blockers, covers, releaseAll } from './locks.ts';
+import { findCycle, waitForEdges } from './deadlock.ts';
+
+export function createState(rows: Record<string, number>, steps: Step[], level: Level): EngineState {
+  return {
+    level, todo: steps, txs: {}, held: [], queue: [], reads: [], commitSeq: 0, events: [],
+    versions: Object.entries(rows).map(([key, value], i) => ({ id: i + 1, key, value, by: 'SETUP' })),
+  };
+}
+
+// Which lock does this op need? null = none.
+function lockFor(level: Level, tx: TxId, op: Op): Lock | null {
+  switch (op.kind) {
+    case 'WRITE': case 'INCREMENT': case 'READ_FOR_UPDATE':
+      return { tx, key: op.key, mode: 'X' };                 // at EVERY level
+    case 'READ':
+      return level === 'SERIALIZABLE' ? { tx, key: op.key, mode: 'S' } : null;
+    case 'RANGE_READ':
+      return level === 'SERIALIZABLE' ? { tx, key: op.prefix + '*', mode: 'S' } : null;
+    default:
+      return null;
+  }
+}
+
+function abort(s: EngineState, tx: Tx): void {
+  tx.status = 'ABORTED';
+  releaseAll(s, tx.id);
+  s.todo = s.todo.filter((st) => st.tx !== tx.id);
+}
+
+export function step(prev: EngineState): EngineState {
+  const s = structuredClone(prev);   // from here on, mutate s freely. prev is safe.
+
+  // 1. pick the first step whose tx isn't blocked
+  const next = s.todo.find((st) => s.txs[st.tx]?.status !== 'BLOCKED');
+  const say = (
+    tx: TxId | null, kind: LabEvent['kind'], text: string,
+    anomalies: AnomalyName[] = [], deadlock?: LabEvent['deadlock'],
+  ) => {
+    s.events.push({ stepId: next?.id ?? null, tx, kind, text, anomalies, ...(deadlock && { deadlock }) });
+    return s;
+  };
+  if (!next) {
+    return s.todo.length === 0 ? prev : say(null, 'STUCK', 'Everyone left is waiting. Did someone forget to COMMIT?');
+  }
+  const { op } = next;
+  const tx: Tx = (s.txs[next.tx] ??= {
+    id: next.tx, status: 'ACTIVE', beganAt: Object.keys(s.txs).length + 1,
+    snapshotSeq: null, commitSeq: null, notes: {},
+  });
+  const finish = () => { s.todo = s.todo.filter((st) => st.id !== next.id); };
+
+  if (tx.status === 'COMMITTED' || tx.status === 'ABORTED') {
+    finish();
+    return say(tx.id, 'SKIPPED', `${tx.id} is already finished, so this step does nothing.`);
+  }
+
+  // 2. RR takes its photo at the first real statement, not at BEGIN
+  if (s.level === 'REPEATABLE_READ' && !['BEGIN', 'COMMIT', 'ROLLBACK'].includes(op.kind)) {
+    tx.snapshotSeq ??= s.commitSeq;
+  }
+
+  // 3. app-side "if" check: runs in your code, so it happens before the DB is even asked
+  if (op.kind === 'WRITE' && op.onlyIf && (tx.notes[op.onlyIf.note] ?? 0) < op.onlyIf.atLeast) {
+    finish();
+    return say(tx.id, 'SKIPPED', `${tx.id} skips the write to ${op.key}: its check on "${op.onlyIf.note}" failed.`);
+  }
+
+  // 4. get the lock, or wait
+  const want = lockFor(s.level, tx.id, op);
+  if (want && !acquire(s, want)) {
+    tx.status = 'BLOCKED';
+    const edges = waitForEdges(s);
+    const firstCycle = findCycle(edges, tx.id);
+    if (firstCycle) {
+      const victims: TxId[] = [];
+      const stories: string[] = [];
+      let cycle: TxId[] | null = firstCycle;
+      while (cycle) {              // one wait can close two loops at once, so keep checking
+        const victim = cycle.map((id) => s.txs[id]!).reduce((a, b) => (b.beganAt > a.beganAt ? b : a));
+        stories.push(`${[...cycle, tx.id].join(' waits for ')}. ${victim.id} is the youngest, so it gets rolled back.`);
+        victims.push(victim.id);
+        abort(s, victim);
+        cycle = findCycle(waitForEdges(s), tx.id);
+      }
+      return say(tx.id, 'ABORTED', `Deadlock: ${stories.join(' Then: ')}`, ['DEADLOCK'], { edges, cycle: firstCycle, victims });
+    }
+    return say(tx.id, 'BLOCKED', `${tx.id} wants ${want.mode} on ${want.key} but has to wait for ${blockers(s, want).join(', ')}.`);
+  }
+
+  // 5. RR only: did someone commit a newer version after my photo?
+  if (s.level === 'REPEATABLE_READ' && want) {
+    const newest = latestCommitted(s, want.key);
+    if (newest && newest.by !== tx.id && committedAt(s, newest)! > tx.snapshotSeq!) {
+      abort(s, tx);
+      return say(tx.id, 'ABORTED', `${tx.id} can't touch ${want.key}: ${newest.by} changed it after ${tx.id}'s snapshot. Serialization failure, retry the whole thing.`);
+    }
+  }
+
+  // 6. actually do the thing
+  finish();
+  const addVersion = (key: string, value: number) =>
+    s.versions.push({ id: s.versions.length + 1, key, value, by: tx.id });
+
+  switch (op.kind) {
+    case 'BEGIN':
+      return say(tx.id, 'OK', `${tx.id} begins.`);
+
+    case 'READ': case 'READ_FOR_UPDATE': {
+      const v = visibleVersion(s, tx, op.key);
+      tx.notes[op.as] = v?.value ?? 0;
+      const rec: ReadRecord = { tx: tx.id, range: null, min: 0, seen: v ? { [op.key]: v.id } : {} };
+      s.reads.push(rec);
+      return say(tx.id, 'OK', v ? `${tx.id} reads ${op.key} = ${v.value} (v${v.id}, by ${v.by}).` : `${tx.id} finds no ${op.key}.`);
+    }
+
+    case 'RANGE_READ': {
+      const keys = new Set(s.versions.map((v) => v.key).filter((k) => covers(op.prefix + '*', k)));
+      const vs = [...keys].map((k) => visibleVersion(s, tx, k)).filter((v) => v !== undefined);
+      const count = vs.filter((v) => v.value >= op.min).length;
+      tx.notes[op.as] = count;
+      const rec: ReadRecord = { tx: tx.id, range: op.prefix + '*', min: op.min,
+        seen: Object.fromEntries(vs.map((v) => [v.key, v.id])) };
+      s.reads.push(rec);
+      return say(tx.id, 'OK', `${tx.id} counts ${op.prefix}* rows with value >= ${op.min}: ${count}.`);
+    }
+
+    case 'WRITE': {
+      const value = typeof op.value === 'number' ? op.value : (tx.notes[op.value.note] ?? 0) + op.value.plus;
+      addVersion(op.key, value);
+      return say(tx.id, 'OK', `${tx.id} writes ${op.key} = ${value} (not committed yet).`);
+    }
+
+    case 'INCREMENT': {
+      // re-reads the newest row AFTER getting the lock, so it can't be stale
+      const now = s.versions.findLast((v) => v.key === op.key && !isDead(s, v))?.value ?? 0;
+      const ok = op.min === undefined || now >= op.min;
+      if (op.as) tx.notes[op.as] = ok ? 1 : 0;
+      if (!ok) return say(tx.id, 'SKIPPED', `${tx.id} updates 0 rows: ${op.key} is ${now}, needs at least ${op.min}.`);
+      addVersion(op.key, now + op.by);
+      return say(tx.id, 'OK', `${tx.id} changes ${op.key} from ${now} to ${now + op.by} (not committed yet).`);
+    }
+
+    case 'COMMIT':
+      tx.status = 'COMMITTED';
+      tx.commitSeq = ++s.commitSeq;
+      releaseAll(s, tx.id);
+      return say(tx.id, 'OK', `${tx.id} commits. Its writes are now real.`);
+
+    case 'ROLLBACK':
+      abort(s, tx);
+      return say(tx.id, 'ABORTED', `${tx.id} rolls back. Its writes are dead.`);
+  }
+}
+
+// Every state from start to finish. The UI just moves an index over this array.
+export function runAll(start: EngineState): EngineState[] {
+  const history = [start];
+  while (true) {
+    const last = history.at(-1)!;
+    if (last.todo.length === 0 || last.events.at(-1)?.kind === 'STUCK') return history;
+    history.push(step(last));
+  }
+}
