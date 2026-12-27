@@ -14,12 +14,12 @@ const BEGIN: Op = { kind: 'BEGIN' };
 const COMMIT: Op = { kind: 'COMMIT' };
 const withdraw = (tx: TxId) => lane(tx, BEGIN,
   { kind: 'INCREMENT', key: 'balance', by: -5000, min: 5000, as: 'took' },
-  { kind: 'WRITE', key: `cash:${tx}`, value: 5000, onlyIf: { note: 'took', atLeast: 1 } },
+  { kind: 'WRITE', key: `cash_out:${tx}`, value: 5000, onlyIf: { note: 'took', atLeast: 1 } },
   COMMIT);
 const leave = (tx: TxId, me: string, other: string) => lane(tx, BEGIN,
-  { kind: 'READ_FOR_UPDATE', key: 'doc:alice', as: 'alice' },
-  { kind: 'READ_FOR_UPDATE', key: 'doc:bob', as: 'bob' },
-  { kind: 'WRITE', key: `doc:${me}`, value: 0, onlyIf: { note: other, atLeast: 1 } },
+  { kind: 'READ_FOR_UPDATE', key: 'doctors:alice', as: 'alice' },
+  { kind: 'READ_FOR_UPDATE', key: 'doctors:bob', as: 'bob' },
+  { kind: 'WRITE', key: `doctors:${me}`, value: 0, onlyIf: { note: other, atLeast: 1 } },
   COMMIT);
 
 export const rewrites: Record<string, Rewrite> = {
@@ -46,10 +46,10 @@ export const rewrites: Record<string, Rewrite> = {
     level: 'READ_COMMITTED',
     hint: 'You cannot lock a row that does not exist yet. Do you really need to count twice?',
     solution: program(
-      lane('T1', BEGIN, { kind: 'RANGE_READ', prefix: 'order:', min: 1000, as: 'first' },
+      lane('T1', BEGIN, { kind: 'RANGE_READ', prefix: 'orders:', min: 1000, as: 'first' },
         { kind: 'WRITE', key: 'report:first', value: { note: 'first', plus: 0 } },
         { kind: 'WRITE', key: 'report:second', value: { note: 'first', plus: 0 } }, COMMIT),
-      lane('T2', BEGIN, { kind: 'WRITE', key: 'order:4', value: 1500 }, COMMIT),
+      lane('T2', BEGIN, { kind: 'WRITE', key: 'orders:4', value: 1500 }, COMMIT),
     ),
   },
   'lost-update': {
@@ -66,8 +66,8 @@ export const rewrites: Record<string, Rewrite> = {
     level: 'READ_COMMITTED',
     hint: 'A loop needs two people grabbing things in opposite order.',
     solution: program(
-      lane('T1', BEGIN, { kind: 'INCREMENT', key: 'acc:A', by: -100 }, { kind: 'INCREMENT', key: 'acc:B', by: 100 }, COMMIT),
-      lane('T2', BEGIN, { kind: 'INCREMENT', key: 'acc:A', by: 200 }, { kind: 'INCREMENT', key: 'acc:B', by: -200 }, COMMIT),
+      lane('T1', BEGIN, { kind: 'INCREMENT', key: 'accounts:A', by: -100 }, { kind: 'INCREMENT', key: 'accounts:B', by: 100 }, COMMIT),
+      lane('T2', BEGIN, { kind: 'INCREMENT', key: 'accounts:A', by: 200 }, { kind: 'INCREMENT', key: 'accounts:B', by: -200 }, COMMIT),
     ),
   },
 };

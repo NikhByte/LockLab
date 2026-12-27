@@ -53,7 +53,7 @@ Rolling back needs no undo. The transaction is marked as aborted and its version
 
 - Requests queue in order, so a waiting writer is not overtaken by new readers.
 - A transaction that already holds a lock on the row skips the queue when it upgrades. Without this, it could deadlock with someone waiting behind it.
-- Range reads lock a pattern such as `order:*`, which also covers rows that do not exist yet.
+- Range reads lock a pattern such as `orders:*`, which also covers rows that do not exist yet.
 - After a deadlock victim is rolled back, the search runs again, because one wait can close two loops.
 
 ## Spotting anomalies

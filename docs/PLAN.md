@@ -39,7 +39,7 @@ One call to `step` does this:
 | Operation | `SERIALIZABLE` | Other levels |
 | --- | --- | --- |
 | Read | S on the row | none |
-| Range read | S on the pattern, such as `order:*` | none |
+| Range read | S on the pattern, such as `orders:*` | none |
 | Write, increment, `FOR UPDATE` | X on the row | X on the row |
 
 Locks are held until commit or rollback.

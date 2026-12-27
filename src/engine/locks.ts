@@ -1,6 +1,6 @@
 import type { EngineState, Lock, TxId } from './types.ts';
 
-// 'doc:*' covers 'doc:alice', 'doc:bob' and any future 'doc:whoever'
+// 'doctors:*' covers 'doctors:alice', 'doctors:bob' and any future 'doctors:whoever'
 export function covers(pattern: string, key: string): boolean {
   return pattern === key || (pattern.endsWith('*') && key.startsWith(pattern.slice(0, -1)));
 }

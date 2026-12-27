@@ -31,7 +31,7 @@ export type Lock = { tx: TxId; key: string; mode: 'S' | 'X' };
 
 export type ReadRecord = {
   tx: TxId;
-  range: string | null;          // 'doc:*' for a range read, null for a normal read
+  range: string | null;          // 'doctors:*' for a range read, null for a normal read
   min: number;
   seen: Record<string, number>;  // key -> version id this read got back
 };

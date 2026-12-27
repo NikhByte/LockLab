@@ -5,7 +5,7 @@ import { formToOp, KINDS, opToForm, type Kind, type OpForm } from '../lib/opForm
 type Props = {
   step: Step;
   rowNames: string[];     // suggestions only, any name works
-  groups: string[];       // 'order:' and friends
+  groups: string[];       // 'orders:' and friends
   savedNames: string[];   // what this transaction has saved so far
   onSave: (op: Op) => void;
   onCancel: () => void;

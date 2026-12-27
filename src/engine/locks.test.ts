@@ -5,10 +5,10 @@ import { lock, makeState } from './testHelpers.ts';
 const fresh = () => makeState('SERIALIZABLE');
 
 test('a pattern covers its rows and nothing else', () => {
-  expect(covers('doc:*', 'doc:alice')).toBe(true);
-  expect(covers('doc:*', 'order:1')).toBe(false);
-  expect(covers('doc:alice', 'doc:alice')).toBe(true);
-  expect(covers('doc:alice', 'doc:*')).toBe(false);
+  expect(covers('doctors:*', 'doctors:alice')).toBe(true);
+  expect(covers('doctors:*', 'orders:1')).toBe(false);
+  expect(covers('doctors:alice', 'doctors:alice')).toBe(true);
+  expect(covers('doctors:alice', 'doctors:*')).toBe(false);
 });
 
 test('two readers can share, a writer has to wait for both', () => {
@@ -27,8 +27,8 @@ test('different rows never clash', () => {
 
 test('a pattern lock blocks a brand new row', () => {
   const s = fresh();
-  acquire(s, lock('T1', 'order:*', 'S'));
-  expect(acquire(s, lock('T2', 'order:99', 'X'))).toBe(false);
+  acquire(s, lock('T1', 'orders:*', 'S'));
+  expect(acquire(s, lock('T2', 'orders:99', 'X'))).toBe(false);
 });
 
 test('releasing wakes the next in line, not the whole queue', () => {
