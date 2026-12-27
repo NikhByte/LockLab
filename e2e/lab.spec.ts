@@ -68,6 +68,8 @@ test('the form explains what is wrong instead of saving nonsense', async ({ page
   await page.getByLabel('Number', { exact: true }).fill('lots');
   await page.getByRole('button', { name: 'Save step' }).click();
   await expect(page.getByRole('alert')).toHaveText('Use whole numbers up to a billion.');
+  await expect(page.getByLabel('Number', { exact: true })).toBeFocused();
+  await expect(page.getByLabel('Number', { exact: true })).toHaveAttribute('aria-invalid', 'true');
 });
 
 test('a copied link opens the same edited lab in a fresh browser', async ({ page, context, browser, baseURL }) => {
@@ -104,6 +106,18 @@ test('the result of a step is on screen the moment it happens', async ({ page })
 
   await page.getByRole('button', { name: 'Fix this bug' }).click();
   await expect(page.getByRole('heading', { name: 'Fix the bug' })).toBeInViewport({ ratio: 1 });
+});
+
+test('a broken order plays by itself, and undo brings the old order back', async ({ page }) => {
+  await open(page, 'double spend');
+  await view(page, 'Fix it');
+  await page.getByRole('button', { name: 'Try every order' }).click();
+  await page.getByRole('button', { name: 'Play an order that breaks it' }).click();
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect(playback(page).getByText('Step 1 of')).toBeInViewport();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(playback(page).getByText('10 steps to go')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
 });
 
 test('locks and row versions can be watched while stepping', async ({ page }) => {

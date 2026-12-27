@@ -1,6 +1,6 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { Op, Step } from '../engine/types.ts';
-import { formToOp, KINDS, opToForm, type Kind, type OpForm } from '../lib/opForm.ts';
+import { formToOp, KINDS, opToForm, type Kind, type OpForm, type Problem } from '../lib/opForm.ts';
 
 type Props = {
   step: Step;
@@ -22,12 +22,15 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 export function StepForm({ step, rowNames, groups, savedNames, onSave, onCancel }: Props) {
   const [form, setForm] = useState<OpForm>(() => ({ ...opToForm(step.op) }));
-  const [error, setError] = useState('');
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const formBox = useRef<HTMLFormElement>(null);
   const listId = useId();
 
-  const set = (change: Partial<OpForm>) => { setForm((f) => ({ ...f, ...change })); setError(''); };
+  const set = (change: Partial<OpForm>) => { setForm((f) => ({ ...f, ...change })); setProblem(null); };
+  const wrong = (field: keyof OpForm) => (problem?.fields.includes(field)
+    ? { name: field, 'aria-invalid': true, 'aria-describedby': `${listId}-error` } : { name: field });
   const text = (field: keyof OpForm, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <input className="field font-mono" value={form[field]} onChange={(e) => set({ [field]: e.target.value })} autoComplete="off" spellCheck={false} {...extra} />
+    <input {...wrong(field)} className="field font-mono" value={form[field]} onChange={(e) => set({ [field]: e.target.value })} autoComplete="off" spellCheck={false} {...extra} />
   );
   const number = (field: keyof OpForm, extra = {}) => text(field, { inputMode: 'numeric', ...extra });
   const row = <Field label="Row">{text('key', { list: listId })}</Field>;
@@ -37,11 +40,14 @@ export function StepForm({ step, rowNames, groups, savedNames, onSave, onCancel 
     e.preventDefault();
     const result = formToOp(form);
     if (result.op) onSave(result.op);
-    else setError(result.error);
+    else {
+      setProblem(result.problem);
+      formBox.current?.querySelector<HTMLElement>(`[name="${result.problem.fields[0]}"]`)?.focus();
+    }
   };
 
   return (
-    <form onSubmit={submit} data-tx={step.tx} aria-label={`Edit a step of ${step.tx}`} className="rounded-lg border border-tx bg-surface p-3">
+    <form ref={formBox} onSubmit={submit} data-tx={step.tx} aria-label={`Edit a step of ${step.tx}`} className="rounded-lg border border-tx bg-surface p-3">
       <div className="grid grid-cols-2 gap-2">
         <div className="col-span-2">
           <Field label="What it does">
@@ -58,7 +64,7 @@ export function StepForm({ step, rowNames, groups, savedNames, onSave, onCancel 
 
         {form.kind === 'RANGE_READ' && <>
           <Field label="Group">
-            <select className="field" value={form.prefix} onChange={(e) => set({ prefix: e.target.value })}>
+            <select {...wrong('prefix')} className="field" value={form.prefix} onChange={(e) => set({ prefix: e.target.value })}>
               {[...new Set(['', form.prefix, ...groups])].map((g) => <option key={g} value={g}>{g || 'Pick one'}</option>)}
             </select>
           </Field>
@@ -93,7 +99,7 @@ export function StepForm({ step, rowNames, groups, savedNames, onSave, onCancel 
       </div>
 
       <datalist id={listId}>{rowNames.map((n) => <option key={n} value={n} />)}</datalist>
-      {error && <p role="alert" className="mt-2 text-sm font-medium text-bad">{error}</p>}
+      {problem && <p id={`${listId}-error`} role="alert" className="mt-2 text-sm font-medium text-bad">{problem.error}</p>}
       <div className="mt-3 flex gap-2">
         <button type="submit" className="btn btn-line">Save step</button>
         <button type="button" onClick={onCancel} className="btn btn-bare">Cancel</button>

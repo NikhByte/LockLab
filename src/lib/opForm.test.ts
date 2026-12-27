@@ -16,11 +16,17 @@ test('switching a read to a locking read keeps its row and name', () => {
 
 const write: Op = { kind: 'WRITE', key: 'a', value: 1 };
 test.each([
-  [{ key: '' }, 'Fill in every name.'],
-  [{ value: '' }, 'Use whole numbers up to a billion.'],
-  [{ value: '1.5' }, 'Use whole numbers up to a billion.'],
-  [{ guardNote: 'x', atLeast: 'lots' }, 'Use whole numbers up to a billion.'],
-  [{ key: '9 lives' }, 'Row names start with a letter and use only letters, digits, _ - and :'],
-])('explains what is wrong with %j', (change, message) => {
-  expect(formToOp({ ...opToForm(write), ...change }).error).toBe(message);
+  [{ key: '' }, 'Fill in every name.', ['key']],
+  [{ value: '' }, 'Use whole numbers up to a billion.', ['value']],
+  [{ value: '1.5' }, 'Use whole numbers up to a billion.', ['value']],
+  [{ guardNote: 'x', atLeast: 'lots' }, 'Use whole numbers up to a billion.', ['atLeast']],
+  [{ key: '9 lives' }, 'Names start with a letter and use only letters, digits, _ - and :', ['key']],
+])('points at the field that is wrong: %j', (change, error, fields) => {
+  expect(formToOp({ ...opToForm(write), ...change }).problem).toEqual({ error, fields });
+});
+
+test('an optional name can stay empty but not be nonsense', () => {
+  const form = opToForm({ kind: 'INCREMENT', key: 'a', by: 1 });
+  expect(formToOp(form).op).toEqual({ kind: 'INCREMENT', key: 'a', by: 1 });
+  expect(formToOp({ ...form, as: '1st' }).problem?.fields).toEqual(['as']);
 });

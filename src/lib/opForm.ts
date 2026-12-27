@@ -65,17 +65,26 @@ function build(f: OpForm): unknown {
   }
 }
 
-function whatIsWrong(f: OpForm): string {
-  const names = { READ: [f.key, f.as], READ_FOR_UPDATE: [f.key, f.as], RANGE_READ: [f.prefix, f.as], WRITE: [f.key], INCREMENT: [f.key] };
-  if ((names[f.kind as keyof typeof names] ?? []).some((n) => !n.trim())) return 'Fill in every name.';
-  const numbers = { RANGE_READ: [f.min], WRITE: [f.value, ...(f.guardNote ? [f.atLeast] : [])], INCREMENT: [f.by, ...(f.min.trim() ? [f.min] : [])] };
-  if ((numbers[f.kind as keyof typeof numbers] ?? []).some((n) => !isNumber(num(n)))) return 'Use whole numbers up to a billion.';
-  return isName(f.key.trim()) || f.kind === 'RANGE_READ'
-    ? 'Names start with a letter and use only letters, digits, _ - and :'
-    : 'Row names start with a letter and use only letters, digits, _ - and :';
+type Field = keyof OpForm;
+export type Problem = { error: string; fields: Field[] };
+
+function whatIsWrong(f: OpForm): Problem {
+  const names: Field[] = f.kind === 'RANGE_READ' ? ['prefix', 'as']
+    : f.kind === 'READ' || f.kind === 'READ_FOR_UPDATE' ? ['key', 'as'] : ['key'];
+  const numbers: Field[] = f.kind === 'RANGE_READ' ? ['min']
+    : f.kind === 'WRITE' ? ['value', ...(f.guardNote ? ['atLeast' as const] : [])]
+      : f.kind === 'INCREMENT' ? ['by', ...(f.min.trim() ? ['min' as const] : [])] : [];
+
+  const empty = names.filter((n) => !f[n].trim());
+  if (empty.length > 0) return { error: 'Fill in every name.', fields: empty };
+  const notNumbers = numbers.filter((n) => !isNumber(num(f[n])));
+  if (notNumbers.length > 0) return { error: 'Use whole numbers up to a billion.', fields: notNumbers };
+
+  const all: Field[] = f.kind === 'INCREMENT' && f.as.trim() ? [...names, 'as'] : names;
+  return { error: 'Names start with a letter and use only letters, digits, _ - and :', fields: all.filter((n) => !isName(f[n].trim())) };
 }
 
-export function formToOp(f: OpForm): { op: Op; error?: undefined } | { op?: undefined; error: string } {
+export function formToOp(f: OpForm): { op: Op; problem?: undefined } | { op?: undefined; problem: Problem } {
   const op = parseOp(build(f));
-  return op ? { op } : { error: whatIsWrong(f) };
+  return op ? { op } : { problem: whatIsWrong(f) };
 }
