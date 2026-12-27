@@ -1,10 +1,12 @@
 # LockLab
 
-Run two database transactions side by side, one step at a time, and watch them collide. Then change the isolation level or rewrite the steps, and see if your fix really holds.
+See what goes wrong when two people touch the same data at the same moment. Press Next, watch it break, then fix it.
 
-It runs a small transaction engine in the browser: row versions, locks, a lock queue and deadlock detection. Nothing on screen is a scripted animation. No backend, no login.
+![The double spend: two cash machines each hand out ₹5,000 from an account that only held ₹5,000](docs/screenshot.png)
 
-![The empty hospital scenario at repeatable read: both doctors went home and the rule is broken](docs/screenshot.png)
+Six short stories, each one a real database bug: a double spend, a failed payment, a moving price, a surprise order, an empty hospital and two stuck transfers. Every step is told in one plain sentence. No database knowledge needed.
+
+Under the hood it runs a small transaction engine in the browser, with row versions, locks, a lock queue and deadlock detection. The pictures show what that engine really does. No backend, no login.
 
 ## Run it
 
@@ -17,16 +19,28 @@ npm run dev
 
 ## What you can do
 
-- Play six classic bugs forwards and backwards: dirty read, non-repeatable read, phantom read, lost update, write skew and deadlock.
-- Switch between the four isolation levels and compare endings.
-- See which version of a row each transaction sees, who holds which lock, and who waits for whom.
-- Edit the steps, undo, or add a third transaction.
-- Try every order of the steps. A race condition often looks fine in one run, so a fix only counts if it holds in all of them.
-- Copy a link that opens the same lab for someone else.
-
-The playback panel always shows what just happened and whether the rule still holds. On phones, the locks and row versions are one tap away.
+- Step through a story, forwards and backwards, or let it play.
+- See who looks at what, which changes are still a draft, who holds a lock and who has to wait.
+- Pick a level of protection and see how many of the possible timings still go wrong. A race often looks fine in one run, so a fix only counts if it works in all of them.
+- Switch on smarter steps, the fix you would make in your own code.
+- Open "Look under the hood" for the real SQL, the locks, every row version, and an editor to change the steps or add a third person.
+- Copy a link that opens the same story for someone else.
 
 Keys: left and right arrows step, space plays.
+
+## The words behind the pictures
+
+| On screen | In a database |
+| --- | --- |
+| ATM 1, Shop, Alice | a transaction |
+| Draft, not final yet | written but not committed |
+| Finishes | `COMMIT` |
+| Gives up, gets cancelled | `ROLLBACK`, serialization failure |
+| No protection | `READ UNCOMMITTED` |
+| Basic protection | `READ COMMITTED` |
+| Snapshot protection | `REPEATABLE READ` |
+| Full protection | `SERIALIZABLE` |
+| Every possible timing | every way to interleave the steps |
 
 ## What happens at each level
 
@@ -62,7 +76,7 @@ The browser tests use the Chrome installed on your machine.
 
 - `src/engine`: the transaction engine, with no React in it
 - `src/store`: the list of states and the cursor
-- `src/lib`: SQL text, step editing, share links
+- `src/lib`: the words for each story, the picture as data, SQL text, step editing, share links
 - `src/components`: the interface
 
 [How it works](docs/ARCHITECTURE.md) explains the engine in more detail.

@@ -12,7 +12,10 @@ flowchart LR
   L[Isolation level] --> R
   R --> H[List of states]
   H --> C[Cursor]
-  C --> UI[Timeline, versions, locks, graph, story]
+  C --> SC[sceneOf: who acts, what moves, who waits]
+  C --> T[tell: one plain sentence]
+  SC --> UI[The picture]
+  T --> UI
 ```
 
 ## One step
@@ -75,7 +78,19 @@ The write skew check treats a range read as covering the whole group, so it can 
 
 A race only shows up in some orders. `tryOrders` runs every way of mixing the transactions, up to 1,000, and samples evenly with a fixed seed beyond that.
 
-A challenge is solved only if the rule holds in every order tried. The new steps must also do the same job: run one at a time, they have to leave the same data as the original steps.
+`judge` answers the question on the right of the screen: how many of those orders go bad, whether the edited steps still do the same job (run one at a time, they have to leave the same data as the original steps), and whether a weaker level would already be enough.
+
+## From state to picture
+
+The engine knows nothing about ATMs or doctors. Three small modules sit between it and the screen, and none of them draws anything:
+
+- `cast.ts` gives each scenario its characters and everyday words.
+- `tell.ts` turns the last event into one sentence.
+- `scene.ts` turns a state into actors, data cards and the lines between them.
+
+`Wires.tsx` measures where the browser put the cards and draws the lines between them, so the same picture works side by side on a wide screen and stacked on a phone.
+
+A test runs every scenario at every level and fails if any sentence contains database jargon.
 
 ## How it is tested
 

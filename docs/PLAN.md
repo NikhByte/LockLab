@@ -115,11 +115,11 @@ Done when a shared link opens the same lab in a fresh browser, and a broken link
 
 The first version showed everything at once and expected people to know the words already. This phase makes the picture the main thing.
 
-- [ ] Plain words for every step, with a test that fails on jargon
-- [ ] One big diagram: who is acting, the data between them, what moves, who holds a lock, who waits
-- [ ] A small timeline with one lane per actor
-- [ ] One panel for protection, with the result over every possible timing
-- [ ] SQL, locks, row versions and step editing tucked under one button
+- [x] Plain words for every step, with a test that fails on jargon
+- [x] One big diagram: who is acting, the data between them, what moves, who holds a lock, who waits
+- [x] A small timeline with one lane per actor
+- [x] One panel for protection, with the result over every possible timing
+- [x] SQL, locks, row versions and step editing tucked under one button
 
 Done when someone who has never heard of isolation levels can say what went wrong and what fixed it.
 
