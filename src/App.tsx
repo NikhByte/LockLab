@@ -1,5 +1,6 @@
 import { LevelPicker } from './components/LevelPicker.tsx';
 import { Playback } from './components/Playback.tsx';
+import { RuleBanner } from './components/RuleBanner.tsx';
 import { ScenarioPicker } from './components/ScenarioPicker.tsx';
 import { StoryFeed } from './components/StoryFeed.tsx';
 import { Timeline } from './components/Timeline.tsx';
@@ -22,6 +23,7 @@ export default function App() {
           </div>
           <LevelPicker />
           <Playback />
+          <RuleBanner />
           <Timeline />
         </main>
         <aside className="flex min-w-0 flex-col gap-6 lg:col-start-2 xl:col-start-auto">
