@@ -10,6 +10,9 @@ const PATHS = {
   edit: 'M4 20h4L19 9l-4-4L4 16z',
   remove: 'M6 6l12 12M18 6L6 18',
   add: 'M12 5v14M5 12h14',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4',
+  moon: 'M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z',
 } as const;
 
 export function Icon({ name }: { name: keyof typeof PATHS }) {

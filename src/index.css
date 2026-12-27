@@ -49,6 +49,7 @@
   body { @apply bg-bg font-sans text-base text-ink antialiased; }
   button, select, input, summary { @apply cursor-pointer; }
   button:disabled { @apply cursor-not-allowed opacity-45; }
+  [tabindex="-1"]:focus { outline: none; }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 }
 

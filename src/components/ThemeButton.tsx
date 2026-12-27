@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from './Icon.tsx';
 
 type Theme = 'light' | 'dark';
 
@@ -19,8 +20,9 @@ export function ThemeButton() {
   };
 
   return (
-    <button type="button" onClick={flip} className="btn btn-bare">
-      {next === 'dark' ? 'Dark mode' : 'Light mode'}
+    <button type="button" onClick={flip} className="btn btn-bare max-sm:btn-icon">
+      <Icon name={next === 'dark' ? 'moon' : 'sun'} />
+      <span className="max-sm:sr-only">{next === 'dark' ? 'Dark mode' : 'Light mode'}</span>
     </button>
   );
 }
