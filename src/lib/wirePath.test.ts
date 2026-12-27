@@ -11,6 +11,12 @@ test('side by side, the line runs between the facing edges', () => {
   expect(right.tag).toEqual({ x: 450, y: 135 });
 });
 
+test('a card higher up on the side is still beside the data, not above it', () => {
+  const path = wirePath({ left: 0, right: 100, top: 0, bottom: 90 }, block, 150, 600);
+  expect(path.stacked).toBe(false);
+  expect(path.d).toBe('M100 45C150 45 150 150 200 150');
+});
+
 test('stacked, it drops down the edge on its own side and turns in', () => {
   const phone = { left: 28, right: 330, top: 160, bottom: 300 };
   expect(wirePath({ left: 0, right: 170, top: 0, bottom: 120 }, phone, 200, 358).d).toBe('M10 120V190Q10 200 20 200H28');

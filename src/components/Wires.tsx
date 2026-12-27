@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { Wire, WireKind } from '../lib/scene.ts';
 import { wirePath, type Path, type Rect } from '../lib/wirePath.ts';
 
-type Drawn = Wire & Path & { stacked: boolean };
+type Drawn = Wire & Path;
 
 const ICON: Partial<Record<WireKind, LucideIcon>> = { look: Eye, change: Pencil, wait: Hourglass, stuck: Hourglass, final: Check, undone: Undo2 };
 const LINE: Record<WireKind, string> = {
@@ -30,7 +30,7 @@ function draw(box: HTMLElement, wires: Wire[]): Drawn[] {
     const around = block ? rect(`block ${block}`) : null;
     if (!actor || !cell || !around) return [];
     const path = wirePath(actor, around, (cell.top + cell.bottom) / 2, origin.width, Math.min(...tops));
-    return [{ ...w, ...path, stacked: actor.bottom <= around.top }];
+    return [{ ...w, ...path }];
   });
 }
 
