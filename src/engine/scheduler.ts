@@ -2,6 +2,7 @@ import type { AnomalyName, EngineState, LabEvent, Level, Lock, Op, ReadRecord, S
 import { committedAt, isDead, latestCommitted, visibleVersion } from './mvcc.ts';
 import { acquire, blockers, covers, releaseAll } from './locks.ts';
 import { findCycle, waitForEdges } from './deadlock.ts';
+import { checkLostUpdate, checkRead, checkWriteSkew } from './anomalies.ts';
 
 export function createState(rows: Record<string, number>, steps: Step[], level: Level): EngineState {
   return {
@@ -112,8 +113,9 @@ export function step(prev: EngineState): EngineState {
       const v = visibleVersion(s, tx, op.key);
       tx.notes[op.as] = v?.value ?? 0;
       const rec: ReadRecord = { tx: tx.id, range: null, min: 0, seen: v ? { [op.key]: v.id } : {} };
+      const bad = checkRead(s, tx, rec);
       s.reads.push(rec);
-      return say(tx.id, 'OK', v ? `${tx.id} reads ${op.key} = ${v.value} (v${v.id}, by ${v.by}).` : `${tx.id} finds no ${op.key}.`);
+      return say(tx.id, 'OK', v ? `${tx.id} reads ${op.key} = ${v.value} (v${v.id}, by ${v.by}).` : `${tx.id} finds no ${op.key}.`, bad);
     }
 
     case 'RANGE_READ': {
@@ -123,14 +125,16 @@ export function step(prev: EngineState): EngineState {
       tx.notes[op.as] = count;
       const rec: ReadRecord = { tx: tx.id, range: op.prefix + '*', min: op.min,
         seen: Object.fromEntries(vs.map((v) => [v.key, v.id])) };
+      const bad = checkRead(s, tx, rec);
       s.reads.push(rec);
-      return say(tx.id, 'OK', `${tx.id} counts ${op.prefix}* rows with value >= ${op.min}: ${count}.`);
+      return say(tx.id, 'OK', `${tx.id} counts ${op.prefix}* rows with value >= ${op.min}: ${count}.`, bad);
     }
 
     case 'WRITE': {
       const value = typeof op.value === 'number' ? op.value : (tx.notes[op.value.note] ?? 0) + op.value.plus;
+      const bad = checkLostUpdate(s, tx, op.key);
       addVersion(op.key, value);
-      return say(tx.id, 'OK', `${tx.id} writes ${op.key} = ${value} (not committed yet).`);
+      return say(tx.id, 'OK', `${tx.id} writes ${op.key} = ${value} (not committed yet).`, bad);
     }
 
     case 'INCREMENT': {
@@ -147,7 +151,7 @@ export function step(prev: EngineState): EngineState {
       tx.status = 'COMMITTED';
       tx.commitSeq = ++s.commitSeq;
       releaseAll(s, tx.id);
-      return say(tx.id, 'OK', `${tx.id} commits. Its writes are now real.`);
+      return say(tx.id, 'OK', `${tx.id} commits. Its writes are now real.`, checkWriteSkew(s, tx));
 
     case 'ROLLBACK':
       abort(s, tx);
