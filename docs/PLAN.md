@@ -111,6 +111,18 @@ Done when a shared link opens the same lab in a fresh browser, and a broken link
 - [x] CI for lint, types, unit tests, build and browser tests
 - [x] README and architecture notes
 
+### Phase 7: a clearer screen
+
+The first version showed everything at once and expected people to know the words already. This phase makes the picture the main thing.
+
+- [ ] Plain words for every step, with a test that fails on jargon
+- [ ] One big diagram: who is acting, the data between them, what moves, who holds a lock, who waits
+- [ ] A small timeline with one lane per actor
+- [ ] One panel for protection, with the result over every possible timing
+- [ ] SQL, locks, row versions and step editing tucked under one button
+
+Done when someone who has never heard of isolation levels can say what went wrong and what fixed it.
+
 ### Later
 
 - [ ] Compare results with a real PostgreSQL and write them up
