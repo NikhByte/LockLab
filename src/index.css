@@ -1,1 +1,49 @@
 @import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#f1f3f7, #0d1015);
+  --surface: light-dark(#ffffff, #161a21);
+  --sunken: light-dark(#e8ebf1, #0a0c10);
+  --line: light-dark(#d6dbe4, #2a303b);
+  --ink: light-dark(#141821, #e8ecf3);
+  --muted: light-dark(#555e6d, #9aa4b4);
+
+  /* one colour per transaction, used everywhere that transaction shows up */
+  --t1: light-dark(#1d5bd0, #82b1ff);
+  --t2: light-dark(#a8480a, #ffb35c);
+  --t3: light-dark(#0b6e62, #5ed6c1);
+
+  --bad: light-dark(#bb2218, #ff7f75);
+  --good: light-dark(#19713a, #62d492);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@theme inline {
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-bad: var(--bad);
+  --color-good: var(--good);
+  --color-tx: var(--tx);
+}
+
+[data-tx="T1"] { --tx: var(--t1); }
+[data-tx="T2"] { --tx: var(--t2); }
+[data-tx="T3"] { --tx: var(--t3); }
+
+@layer base {
+  body { @apply bg-bg font-sans text-[15px] leading-normal text-ink antialiased; }
+  button, select, input, summary { @apply cursor-pointer; }
+  button:disabled { @apply cursor-not-allowed opacity-45; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+}
