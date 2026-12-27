@@ -50,7 +50,7 @@ test('play runs to the end, stops, and starts over when pressed again', () => {
 
 test('an unknown scenario falls back to the first one', () => {
   lab().load('nope');
-  expect(lab().scenario.id).toBe('dirty-read');
+  expect(lab().scenario.id).toBe('lost-update');
 });
 
 test('a solved challenge is remembered once', () => {

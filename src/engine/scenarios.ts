@@ -25,8 +25,8 @@ const sum = (rows: Record<string, number>, prefix: string) =>
   Object.entries(rows).filter(([k]) => k.startsWith(prefix)).reduce((n, [, v]) => n + v, 0);
 
 export const dirtyRead: Scenario = {
-  id: 'dirty-read', title: 'The money that never was',
-  story: 'Shop ships a phone using wallet money from a payment that then fails.',
+  id: 'dirty-read', title: 'The failed payment',
+  story: 'A shop sees money arrive and ships a phone. Then the payment fails.',
   bug: 'DIRTY_READ', startLevel: 'READ_UNCOMMITTED',
   rows: { wallet: 0 },
   tables: {
@@ -48,8 +48,8 @@ export const dirtyRead: Scenario = {
 };
 
 export const nonRepeatable: Scenario = {
-  id: 'non-repeatable', title: 'The price that moved',
-  story: 'Checkout shows one price and charges another.',
+  id: 'non-repeatable', title: 'The moving price',
+  story: 'You see one price at checkout. The owner changes it while you pay.',
   bug: 'NON_REPEATABLE_READ', startLevel: 'READ_COMMITTED',
   rows: { price: 500 },
   tables: {
@@ -72,8 +72,8 @@ export const nonRepeatable: Scenario = {
 };
 
 export const phantom: Scenario = {
-  id: 'phantom', title: 'The row from nowhere',
-  story: 'A report counts big orders twice and gets two different answers.',
+  id: 'phantom', title: 'The surprise order',
+  story: 'A report counts the big orders twice. A new order arrives in between.',
   bug: 'PHANTOM_READ', startLevel: 'READ_COMMITTED',
   rows: { 'orders:1': 1200, 'orders:2': 3000, 'orders:3': 200 },
   tables: {
@@ -101,8 +101,8 @@ const withdraw = (tx: TxId): [TxId, Op][] => [
   [tx, COMMIT],
 ];
 export const lostUpdate: Scenario = {
-  id: 'lost-update', title: 'The ₹5,000 double spend',
-  story: 'Two ATMs, one account, ₹5,000 in it. Both hand out ₹5,000.',
+  id: 'lost-update', title: 'The double spend',
+  story: 'Two cash machines use the same account at the same moment. It holds ₹5,000.',
   bug: 'LOST_UPDATE', startLevel: 'READ_COMMITTED',
   rows: { balance: 5000 },
   tables: {
@@ -125,7 +125,7 @@ export const lostUpdate: Scenario = {
 const countDocs: Op = { kind: 'RANGE_READ', prefix: 'doctors:', min: 1, as: 'onCall' };
 export const writeSkew: Scenario = {
   id: 'write-skew', title: 'The empty hospital',
-  story: 'Two doctors on call. Both go home because the other one is still there.',
+  story: 'Two doctors are on call. Both want to go home, and each one sees the other still there.',
   bug: 'WRITE_SKEW', startLevel: 'REPEATABLE_READ',
   rows: { 'doctors:alice': 1, 'doctors:bob': 1 },
   tables: { 'doctors:': { table: 'doctors', column: 'on_call', idColumn: 'name' } },
@@ -143,8 +143,8 @@ export const writeSkew: Scenario = {
 };
 
 export const deadlock: Scenario = {
-  id: 'deadlock', title: 'The hallway standoff',
-  story: 'Two transfers in opposite directions grab the accounts in opposite order.',
+  id: 'deadlock', title: 'The stuck transfers',
+  story: 'Two transfers run at once. Each one holds the account the other one needs.',
   bug: 'DEADLOCK', startLevel: 'READ_COMMITTED',
   rows: { 'accounts:A': 1000, 'accounts:B': 1000 },
   tables: { 'accounts:': { table: 'accounts', column: 'balance', idColumn: 'name' } },
@@ -163,4 +163,5 @@ export const deadlock: Scenario = {
   },
 };
 
-export const scenarios = [dirtyRead, nonRepeatable, phantom, lostUpdate, writeSkew, deadlock];
+// easiest to picture first
+export const scenarios = [lostUpdate, dirtyRead, nonRepeatable, phantom, writeSkew, deadlock];

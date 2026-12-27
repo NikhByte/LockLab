@@ -20,7 +20,7 @@ test('a page without a lab in the link is not an error', () => {
 });
 
 test.each([
-  ['cut in half', toHash({ id: 'lost-update', level: 'READ_COMMITTED', steps: scenarios[3]!.steps }).slice(0, 60)],
+  ['cut in half', toHash({ id: 'lost-update', level: 'READ_COMMITTED', steps: scenarios[0]!.steps }).slice(0, 60)],
   ['nonsense', '#lab=%%%not-a-lab'],
   ['empty', '#lab='],
   ['huge', '#lab=' + 'A'.repeat(50_000)],
