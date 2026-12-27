@@ -13,8 +13,8 @@ export function UnderTheHood() {
   const id = useLabStore((s) => s.scenario.id);
   return (
     <section aria-label="Under the hood" className="rounded-2xl border border-line">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 py-2 text-left hover:bg-stage">
-        <span className="min-w-0 flex-1">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-14 w-full xl:min-h-12 items-center gap-3 rounded-2xl px-4 py-2 text-left hover:bg-stage">
+        <span className="min-w-0 flex-1 xl:flex xl:items-baseline xl:gap-3">
           <span className="block font-semibold">Look under the hood</span>
           <span className="block text-sm text-muted">The real SQL, the locks, and an editor to change the steps</span>
         </span>

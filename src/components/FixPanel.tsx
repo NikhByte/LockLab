@@ -20,7 +20,7 @@ function Levels() {
         {LEVELS.map((l) => {
           const Icon = ICONS[l.id];
           return (
-            <label key={l.id} className="relative flex items-start gap-3 rounded-xl border border-line px-3 py-2 hover:border-edge has-checked:border-ink has-checked:bg-surface has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
+            <label key={l.id} className="relative flex items-start gap-3 rounded-xl border border-line px-3 py-2 hover:border-edge xl:py-1.5 has-checked:border-ink has-checked:bg-surface has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
               <input type="radio" name="level" checked={l.id === level} onChange={() => setLevel(l.id)} aria-label={l.name}
                 className="absolute inset-0 cursor-pointer appearance-none rounded-xl outline-none" />
               <Icon className={`mt-0.5 size-5 shrink-0 ${l.id === level ? '' : 'text-muted'}`} aria-hidden="true" />
@@ -84,11 +84,11 @@ function EveryTiming() {
 
 export function FixPanel() {
   return (
-    <aside id="fix" aria-labelledby="fix-title" className="flex scroll-mt-4 flex-col gap-5 rounded-2xl border border-line bg-stage p-4 xl:self-start">
+    <aside id="fix" aria-labelledby="fix-title" className="flex scroll-mt-4 flex-col gap-5 rounded-2xl border border-line bg-stage p-4 xl:gap-4">
       <h2 id="fix-title" className="text-xl font-semibold">Fix it</h2>
       <Levels />
       <SmarterSteps />
-      <div className="border-t border-line pt-4"><EveryTiming /></div>
+      <div className="border-t border-line pt-4 xl:mt-auto"><EveryTiming /></div>
     </aside>
   );
 }

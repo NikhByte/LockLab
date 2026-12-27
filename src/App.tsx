@@ -18,7 +18,7 @@ export default function App({ linkBrokenAtStart }: { linkBrokenAtStart: boolean 
   useEffect(() => { document.title = `${scenario.title} | LockLab`; }, [scenario]);
 
   return (
-    <div id="top" className="mx-auto max-w-[1400px] px-4 pb-64 lg:px-6 lg:pb-12">
+    <div id="top" className="mx-auto max-w-[130rem] px-4 pb-64 lg:px-6 lg:pb-6 xl:flex xl:min-h-dvh xl:flex-col xl:px-8">
       <header className="flex items-center justify-between gap-4 py-3">
         <a href="#main" className="btn btn-main fixed top-2 left-2 z-30 not-focus:sr-only">Skip to the story</a>
         <div className="flex min-w-0 items-center gap-2.5">
@@ -40,9 +40,9 @@ export default function App({ linkBrokenAtStart }: { linkBrokenAtStart: boolean 
         </p>
       )}
       <StoryPicker />
-      <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-4 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_clamp(18rem,23vw,22rem)] xl:grid-rows-[1fr_auto]">
         <main id="main" tabIndex={-1} className="flex min-w-0 flex-col gap-4">
-          <div>
+          <div className="xl:flex xl:flex-wrap xl:items-baseline xl:gap-x-4">
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{scenario.title}</h1>
             <p className="mt-0.5 text-balance sm:text-lg">{scenario.story}</p>
           </div>
