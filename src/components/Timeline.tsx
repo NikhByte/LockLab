@@ -1,10 +1,16 @@
+import { useState } from 'react';
 import { waitForEdges } from '../engine/deadlock.ts';
-import type { EngineState, TxId } from '../engine/types.ts';
+import type { EngineState, Op, TxId } from '../engine/types.ts';
+import { addStep, addTransaction, replaceOp } from '../lib/editSteps.ts';
+import { MAX_STEPS } from '../lib/parseStep.ts';
 import { stepStatuses } from '../lib/progress.ts';
 import { toSql } from '../lib/sql.ts';
 import { TX_IDS } from '../lib/words.ts';
 import { useLabStore, useNow } from '../store/useLabStore.ts';
+import { Icon } from './Icon.tsx';
+import { StepActions } from './StepActions.tsx';
 import { StepCard } from './StepCard.tsx';
+import { StepForm } from './StepForm.tsx';
 import { TxTag } from './TxTag.tsx';
 
 const STATUS_WORD = { ACTIVE: 'running', BLOCKED: 'waiting', COMMITTED: 'committed', ABORTED: 'rolled back' } as const;
@@ -23,20 +29,48 @@ function LaneHeader({ id, now, waitsFor }: { id: TxId; now: EngineState; waitsFo
   );
 }
 
+const link = 'flex h-8 items-center gap-1 rounded-md px-2 text-sm hover:bg-sunken';
+
 export function Timeline() {
   const steps = useLabStore((s) => s.steps);
+  const setSteps = useLabStore((s) => s.setSteps);
   const scenario = useLabStore((s) => s.scenario);
   const now = useNow();
+  const [editing, setEditing] = useState(false);
+  const [openId, setOpenId] = useState<number | null>(null);
 
   const lanes = TX_IDS.filter((id) => steps.some((s) => s.tx === id));
+  const missing = TX_IDS.filter((id) => !lanes.includes(id));
   const statuses = stepStatuses(now, steps);
   const edges = waitForEdges(now);
   const waitsFor = (id: TxId) => edges.filter((e) => e.from === id).map((e) => e.to);
   const currentId = now.events.at(-1)?.stepId;
-  const columns = { '--lanes': lanes.length } as React.CSSProperties;
+  const columns = { '--lanes': Math.max(1, lanes.length) } as React.CSSProperties;
+  const full = steps.length >= MAX_STEPS;
+
+  const ops = steps.map((s) => s.op);
+  const rowNames = [...new Set([...Object.keys(scenario.rows), ...ops.flatMap((op) => ('key' in op ? [op.key] : []))])];
+  const groups = Object.keys(scenario.tables).filter((k) => k.endsWith(':'));
+  const savedNames = (tx: TxId) => [...new Set(steps.filter((s) => s.tx === tx).flatMap((s) => ('as' in s.op && s.op.as ? [s.op.as] : [])))];
+
+  const add = (tx: TxId) => {
+    const op: Op = { kind: 'READ', key: rowNames[0] ?? 'row', as: 'value' };
+    const next = addStep(steps, tx, op);
+    setSteps(next);
+    setOpenId(Math.max(...next.map((s) => s.id)));   // open the new one right away
+  };
 
   return (
     <section aria-label="Timeline" style={columns}>
+      <div className="mb-3 flex flex-wrap items-center gap-1">
+        <h3 className="mr-auto font-medium">Steps</h3>
+        {steps !== scenario.steps && (
+          <button type="button" className={link} onClick={() => { setSteps(scenario.steps); setOpenId(null); }}>Undo all changes</button>
+        )}
+        <button type="button" className={link} aria-pressed={editing} onClick={() => { setEditing(!editing); setOpenId(null); }}>
+          {!editing && <Icon name="edit" />} {editing ? 'Done editing' : 'Edit steps'}
+        </button>
+      </div>
       <div className="mb-2 grid grid-cols-[repeat(var(--lanes),minmax(0,1fr))] gap-3 lg:pl-9">
         {lanes.map((id) => <LaneHeader key={id} id={id} now={now} waitsFor={waitsFor(id)} />)}
       </div>
@@ -45,18 +79,39 @@ export function Timeline() {
           <li key={step.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-3 lg:grid-cols-[1.5rem_repeat(var(--lanes),minmax(0,1fr))]">
             <span className="pt-2.5 text-right font-mono text-xs text-muted">{i + 1}</span>
             <div style={{ '--col': lanes.indexOf(step.tx) + 2 } as React.CSSProperties} className="min-w-0 lg:col-start-(--col)">
-              <StepCard
-                step={step}
-                line={toSql(step.op, scenario)}
-                status={statuses.get(step.id)!}
-                isCurrent={step.id === currentId}
-                waitsFor={waitsFor(step.tx)}
-                flags={now.events.filter((e) => e.stepId === step.id).flatMap((e) => e.anomalies)}
-              />
+              {editing && openId === step.id ? (
+                <StepForm
+                  step={step} rowNames={rowNames} groups={groups} savedNames={savedNames(step.tx)}
+                  onSave={(op) => { setSteps(replaceOp(steps, step.id, op)); setOpenId(null); }}
+                  onCancel={() => setOpenId(null)}
+                />
+              ) : (
+                <StepCard
+                  step={step}
+                  line={toSql(step.op, scenario)}
+                  status={statuses.get(step.id)!}
+                  isCurrent={step.id === currentId}
+                  waitsFor={waitsFor(step.tx)}
+                  flags={now.events.filter((e) => e.stepId === step.id).flatMap((e) => e.anomalies)}
+                  actions={editing && <StepActions step={step} position={i + 1} total={steps.length} onEdit={() => setOpenId(step.id)} />}
+                />
+              )}
             </div>
           </li>
         ))}
       </ol>
+      {steps.length === 0 && <p className="text-sm text-muted">No steps yet.</p>}
+      {editing && (
+        <div className="mt-3 flex flex-wrap items-center gap-1 lg:pl-9">
+          {lanes.map((id) => (
+            <button key={id} type="button" className={link} disabled={full} onClick={() => add(id)}><Icon name="add" /> Step for {id}</button>
+          ))}
+          {missing.slice(0, 1).map((id) => (
+            <button key={id} type="button" className={link} disabled={full} onClick={() => setSteps(addTransaction(steps, id))}><Icon name="add" /> Transaction {id}</button>
+          ))}
+          {full && <span className="text-[13px] text-muted">That's the limit of {MAX_STEPS} steps.</span>}
+        </div>
+      )}
     </section>
   );
 }

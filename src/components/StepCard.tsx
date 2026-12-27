@@ -12,6 +12,7 @@ type Props = {
   isCurrent: boolean;
   waitsFor: TxId[];
   flags: AnomalyName[];
+  actions?: React.ReactNode;
 };
 
 const NOTE: Partial<Record<StepStatus, string>> = {
@@ -20,7 +21,7 @@ const NOTE: Partial<Record<StepStatus, string>> = {
   dropped: 'Never ran',
 };
 
-export function StepCard({ step, line, status, isCurrent, waitsFor, flags }: Props) {
+export function StepCard({ step, line, status, isCurrent, waitsFor, flags, actions }: Props) {
   const idle = status === 'pending' || status === 'dropped';
   const note = status === 'waiting' ? `Waiting for ${waitsFor.join(' and ')}` : NOTE[status];
 
@@ -49,6 +50,7 @@ export function StepCard({ step, line, status, isCurrent, waitsFor, flags }: Pro
           {flags.map((f) => <span key={f} className="text-bad">{ANOMALIES[f].name}</span>)}
         </div>
       )}
+      {actions}
     </div>
   );
 }
