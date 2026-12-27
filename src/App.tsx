@@ -1,4 +1,5 @@
 import { LevelPicker } from './components/LevelPicker.tsx';
+import { Playback } from './components/Playback.tsx';
 import { ScenarioPicker } from './components/ScenarioPicker.tsx';
 import { useLabStore } from './store/useLabStore.ts';
 
@@ -18,6 +19,7 @@ export default function App() {
             <p className="mt-1 text-muted">{scenario.story}</p>
           </div>
           <LevelPicker />
+          <Playback />
         </main>
       </div>
     </div>
