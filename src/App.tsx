@@ -4,20 +4,30 @@ import { LevelPicker } from './components/LevelPicker.tsx';
 import { Playback } from './components/Playback.tsx';
 import { RuleBanner } from './components/RuleBanner.tsx';
 import { ScenarioPicker } from './components/ScenarioPicker.tsx';
+import { ShareButton } from './components/ShareButton.tsx';
 import { StoryFeed } from './components/StoryFeed.tsx';
 import { Timeline } from './components/Timeline.tsx';
 import { VersionsPanel } from './components/VersionsPanel.tsx';
 import { WaitForGraph } from './components/WaitForGraph.tsx';
+import { useSharedLab } from './lib/useSharedLab.ts';
 import { useLabStore } from './store/useLabStore.ts';
 
 export default function App() {
+  const [linkBroken, dismiss] = useSharedLab();
   const scenario = useLabStore((s) => s.scenario);
 
   return (
     <div className="mx-auto max-w-[1480px] px-4 pb-16 lg:px-6">
       <header className="flex items-center justify-between gap-4 py-4">
         <h1 className="text-lg font-semibold tracking-tight">LockLab</h1>
+        <ShareButton />
       </header>
+      {linkBroken && (
+        <p role="alert" className="mb-4 flex items-center justify-between gap-4 rounded-xl border border-bad bg-surface px-4 py-2 text-sm">
+          That link is damaged, so here is the first lab instead.
+          <button type="button" onClick={dismiss} className="rounded-md px-2 py-1 font-medium hover:bg-sunken">Got it</button>
+        </p>
+      )}
       <div className="grid gap-6 lg:grid-cols-[208px_minmax(0,1fr)] xl:grid-cols-[208px_minmax(0,1fr)_380px]">
         <ScenarioPicker />
         <main className="flex min-w-0 flex-col gap-5">
