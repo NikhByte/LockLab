@@ -59,57 +59,57 @@ Locks are held until commit or rollback.
 
 ### Phase 1: engine core
 
-- [ ] Types for operations, versions, locks and state
-- [ ] Row versions and the visibility rule
-- [ ] S and X locks with a fair queue, lock upgrades and pattern locks
-- [ ] Wait-for graph and cycle search
-- [ ] Scheduler with `step` and `runAll`
+- [x] Types for operations, versions, locks and state
+- [x] Row versions and the visibility rule
+- [x] S and X locks with a fair queue, lock upgrades and pattern locks
+- [x] Wait-for graph and cycle search
+- [x] Scheduler with `step` and `runAll`
 
 Done when each file has its own tests.
 
 ### Phase 2: bugs and scenarios
 
-- [ ] Detector for dirty read, non-repeatable read, phantom, lost update and write skew
-- [ ] Six scenarios, each with a rule that must hold at the end
-- [ ] Matrix test: 6 scenarios at 4 levels
-- [ ] Random schedules: `SERIALIZABLE` must always match some one-at-a-time order
-- [ ] Try every order of the same steps and count how many break the rule
+- [x] Detector for dirty read, non-repeatable read, phantom, lost update and write skew
+- [x] Six scenarios, each with a rule that must hold at the end
+- [x] Matrix test: 6 scenarios at 4 levels
+- [x] Random schedules: `SERIALIZABLE` must always match some one-at-a-time order
+- [x] Try every order of the same steps and count how many break the rule
 
 Done when the table above is reproduced by tests.
 
 ### Phase 3: playback
 
-- [ ] Store with the full history and a cursor
-- [ ] Scenario list, level picker, playback controls
-- [ ] Timeline with one lane per transaction, shown as SQL
-- [ ] Story feed that explains each step
-- [ ] Rule banner
+- [x] Store with the full history and a cursor
+- [x] Scenario list, level picker, playback controls
+- [x] Timeline with one lane per transaction, shown as SQL
+- [x] Story feed that explains each step
+- [x] Rule banner
 
 Done when the double spend can be played forwards and backwards at every level.
 
 ### Phase 4: inspectors
 
-- [ ] Version chain per row, with who sees which version
-- [ ] Lock table and queue
-- [ ] Wait-for graph, with deadlock loops highlighted
+- [x] Version chain per row, with who sees which version
+- [x] Lock table and queue
+- [x] Wait-for graph, with deadlock loops highlighted
 
 Done when a deadlock is easy to follow without reading the story feed.
 
 ### Phase 5: change things
 
-- [ ] Add, edit, move and delete steps
-- [ ] Two challenges per scenario: change the level, or rewrite the steps
-- [ ] A fix only counts if the rule holds in every order, not just the one on screen
-- [ ] Share links with strict checking of whatever is in the URL
+- [x] Add, edit, move and delete steps
+- [x] Two challenges per scenario: change the level, or rewrite the steps
+- [x] A fix only counts if the rule holds in every order, not just the one on screen
+- [x] Share links with strict checking of whatever is in the URL
 
 Done when a shared link opens the same lab in a fresh browser, and a broken link is harmless.
 
 ### Phase 6: polish
 
-- [ ] Phone layout, dark mode, keyboard shortcuts, reduced motion
-- [ ] Browser tests
-- [ ] CI for lint, types, unit tests, build and browser tests
-- [ ] README and architecture notes
+- [x] Phone layout, dark mode, keyboard shortcuts, reduced motion
+- [x] Browser tests
+- [x] CI for lint, types, unit tests, build and browser tests
+- [x] README and architecture notes
 
 ### Later
 
