@@ -7,7 +7,8 @@ export function RuleBanner() {
   const isEnd = useLabStore((s) => s.cursor > 0 && s.cursor === s.history.length - 1);
   const now = useNow();
 
-  const holds = rule.check(committedRows(now));
+  const rows = committedRows(now);
+  const holds = rule.check(rows);
   const askedToRollBack = new Set(steps.filter((s) => s.op.kind === 'ROLLBACK').map((s) => s.tx));
   const kickedOut = Object.values(now.txs).filter((t) => t.status === 'ABORTED' && !askedToRollBack.has(t.id)).map((t) => t.id);
 
@@ -16,7 +17,10 @@ export function RuleBanner() {
 
   return (
     <div role="status" className={`rounded-xl border bg-surface px-4 py-3 ${tone}`}>
-      <p><strong className="font-semibold">{verdict}:</strong> {rule.label}</p>
+      <div className="flex flex-wrap justify-between gap-x-6">
+        <p><strong className="font-semibold">{verdict}:</strong> {rule.label}</p>
+        <p className="tabular-nums">Committed so far: {rule.actual(rows)}</p>
+      </div>
       {isEnd && kickedOut.length > 0 && (
         <p className="mt-0.5 text-sm text-muted">{kickedOut.join(' and ')} got rolled back. A real app would run it again.</p>
       )}
