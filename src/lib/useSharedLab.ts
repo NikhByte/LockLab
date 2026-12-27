@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLabStore } from '../store/useLabStore.ts';
 import { fromHash } from './shareLink.ts';
 
-// Opens the lab in the address bar, now and whenever the address changes. Returns true if the link was broken.
+// Opens the lab in the address bar, if there is one. Returns true if the link was broken.
 export function openLabFromAddress(): boolean {
   const shared = fromHash(location.hash);
   if (shared === 'broken') return true;
@@ -10,8 +10,8 @@ export function openLabFromAddress(): boolean {
   return false;
 }
 
-export function useSharedLab(): [boolean, () => void] {
-  const [broken, setBroken] = useState(openLabFromAddress);
+export function useSharedLab(brokenAtStart: boolean): [boolean, () => void] {
+  const [broken, setBroken] = useState(brokenAtStart);
   useEffect(() => {
     const onChange = () => setBroken(openLabFromAddress());
     window.addEventListener('hashchange', onChange);

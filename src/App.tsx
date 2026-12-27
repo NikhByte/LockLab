@@ -14,8 +14,8 @@ import { usePlaybackKeys } from './lib/usePlaybackKeys.ts';
 import { useSharedLab } from './lib/useSharedLab.ts';
 import { useLabStore } from './store/useLabStore.ts';
 
-export default function App() {
-  const [linkBroken, dismiss] = useSharedLab();
+export default function App({ linkBrokenAtStart }: { linkBrokenAtStart: boolean }) {
+  const [linkBroken, dismiss] = useSharedLab(linkBrokenAtStart);
   usePlaybackKeys();
   const scenario = useLabStore((s) => s.scenario);
 

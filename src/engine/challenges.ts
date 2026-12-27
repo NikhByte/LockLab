@@ -94,7 +94,7 @@ export type Verdict = { won: boolean; text: string };
 
 // Goal 1: keep the steps, change the level.
 export function judgeLevel(scenario: Scenario, level: Level, report: OrderReport): Verdict {
-  if (report.broken > 0) return { won: false, text: 'The rule still breaks in some orders at this level.' };
+  if (report.broken > 0) return { won: false, text: 'Try a stricter level, or leave the level and change the steps.' };
   const weaker = LEVEL_ORDER.slice(0, LEVEL_ORDER.indexOf(level))
     .find((l) => tryOrders(scenario, scenario.steps, l).broken === 0);
   return weaker
@@ -108,7 +108,7 @@ export function judgeRewrite(scenario: Scenario, steps: Step[], level: Level, re
   if (LEVEL_ORDER.indexOf(level) > LEVEL_ORDER.indexOf(goal.level)) return { won: false, text: 'Set the level back first. This one is about the steps.' };
   if (!doesSameJob(scenario, steps)) return { won: false, text: 'The transactions no longer do the same job. Run one at a time, they must leave the same data as before.' };
   if (report.stuck > 0) return { won: false, text: 'In some orders everyone ends up waiting. Is a COMMIT missing?' };
-  if (report.broken > 0) return { won: false, text: 'The rule still breaks in some orders.' };
+  if (report.broken > 0) return { won: false, text: 'Not fixed yet.' };
   if (report.kickedOut > 0) return { won: false, text: 'The rule holds, but someone still gets rolled back in some orders.' };
   return { won: true, text: 'The rule holds in every order and nobody gets rolled back.' };
 }
