@@ -5,7 +5,7 @@ export type TableInfo = { table: string; column: string; idColumn: string; id?: 
 
 export type Scenario = {
   id: string; title: string; story: string;
-  bug: AnomalyName;
+  bug: AnomalyName | null;   // null = a scenario somebody made, where nobody knows yet
   startLevel: Level; // a level where the bug shows up
   rows: Record<string, number>;
   tables: Record<string, TableInfo>;

@@ -57,7 +57,7 @@ export const templates: Template[] = [
     make: {
       name: 'The last admin',
       people: [{ name: 'Asha', actions: leave('asha', 'vikram'), ends: 'finish' }, { name: 'Vikram', actions: leave('vikram', 'asha'), ends: 'finish' }],
-      things: [{ id: 'asha', name: 'Asha is admin', unit: 'yesno', start: 1 }, { id: 'vikram', name: 'Vikram is admin', unit: 'yesno', start: 1 }],
+      things: [{ id: 'asha', name: "Asha's access", unit: 'yesno', start: 1 }, { id: 'vikram', name: "Vikram's access", unit: 'yesno', start: 1 }],
       rule: { kind: 'total', things: ['asha', 'vikram'], is: 'least', value: 1 },
     },
   },

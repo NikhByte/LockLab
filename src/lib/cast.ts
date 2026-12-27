@@ -22,7 +22,7 @@ export type Cell = {
 };
 export type Block = { id: string; title: string; icon: LucideIcon; cells: Cell[] };
 
-type Cast = {
+export type Cast = {
   actors: Record<TxId, Actor>;
   blocks: Block[];
   counts?: (n: number) => string;       // '[The report] ...'
@@ -176,7 +176,11 @@ const CASTS: Record<string, Cast> = {
   },
 };
 
-export const castOf = (sc: Scenario): Cast => CASTS[sc.id]!;
+// Scenarios people make themselves bring their own words.
+const madeCasts = new WeakMap<Scenario, Cast>();
+export const giveCast = (sc: Scenario, cast: Cast): void => { madeCasts.set(sc, cast); };
+
+export const castOf = (sc: Scenario): Cast => madeCasts.get(sc) ?? CASTS[sc.id]!;
 
 const keysOf = (op: Op): string[] => ('key' in op ? [op.key] : []);
 
