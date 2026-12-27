@@ -6,6 +6,7 @@ import { RuleBanner } from './components/RuleBanner.tsx';
 import { ScenarioPicker } from './components/ScenarioPicker.tsx';
 import { ShareButton } from './components/ShareButton.tsx';
 import { StoryFeed } from './components/StoryFeed.tsx';
+import { ThemeButton } from './components/ThemeButton.tsx';
 import { Timeline } from './components/Timeline.tsx';
 import { VersionsPanel } from './components/VersionsPanel.tsx';
 import { WaitForGraph } from './components/WaitForGraph.tsx';
@@ -22,7 +23,10 @@ export default function App() {
     <div className="mx-auto max-w-[1480px] px-4 pb-16 lg:px-6">
       <header className="flex items-center justify-between gap-4 py-4">
         <h1 className="text-lg font-semibold tracking-tight">LockLab</h1>
-        <ShareButton />
+        <div className="flex min-w-0 items-center gap-1">
+          <ThemeButton />
+          <ShareButton />
+        </div>
       </header>
       {linkBroken && (
         <p role="alert" className="mb-4 flex items-center justify-between gap-4 rounded-xl border border-bad bg-surface px-4 py-2 text-sm">
