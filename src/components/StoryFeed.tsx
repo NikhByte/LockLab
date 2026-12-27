@@ -1,20 +1,15 @@
-import { useEffect, useRef } from 'react';
 import { ANOMALIES } from '../lib/words.ts';
 import { useLabStore, useNow } from '../store/useLabStore.ts';
 
 export function StoryFeed() {
   const events = useNow().events;
   const goTo = useLabStore((s) => s.goTo);
-  const box = useRef<HTMLOListElement>(null);
-
-  // keep the newest line in view without moving the page itself
-  useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }); }, [events.length]);
 
   return (
     <section aria-labelledby="story-title">
-      <h3 id="story-title" className="mb-2 font-medium">What happened</h3>
-      {events.length === 0 && <p className="text-sm text-muted">Nothing yet. Press Next step to begin.</p>}
-      <ol ref={box} aria-live="polite" className="max-h-72 overflow-y-auto">
+      <h3 id="story-title" className="mb-2 font-medium">Everything so far</h3>
+      {events.length === 0 && <p className="text-sm text-muted">Nothing yet. Each step is listed here, and you can jump back to it.</p>}
+      <ol>
         {events.map((e, i) => {
           const isLast = i === events.length - 1;
           return (

@@ -1,8 +1,7 @@
+import { Deck } from './components/Deck.tsx';
 import { FixPanel } from './components/FixPanel.tsx';
 import { LocksPanel } from './components/LocksPanel.tsx';
 import { LevelPicker } from './components/LevelPicker.tsx';
-import { Playback } from './components/Playback.tsx';
-import { RuleBanner } from './components/RuleBanner.tsx';
 import { ScenarioPicker } from './components/ScenarioPicker.tsx';
 import { ShareButton } from './components/ShareButton.tsx';
 import { StoryFeed } from './components/StoryFeed.tsx';
@@ -20,7 +19,7 @@ export default function App({ linkBrokenAtStart }: { linkBrokenAtStart: boolean 
   const scenario = useLabStore((s) => s.scenario);
 
   return (
-    <div className="mx-auto max-w-[1480px] px-4 pb-36 lg:px-6 xl:pb-16">
+    <div className="mx-auto max-w-[1480px] px-4 pb-72 lg:px-6 lg:pb-16">
       <header className="flex items-center justify-between gap-4 py-4">
         <h1 className="text-lg font-semibold tracking-tight">LockLab</h1>
         <div className="flex min-w-0 items-center gap-1">
@@ -42,8 +41,7 @@ export default function App({ linkBrokenAtStart }: { linkBrokenAtStart: boolean 
             <p className="mt-1 text-muted">{scenario.story}</p>
           </div>
           <LevelPicker />
-          <Playback />
-          <RuleBanner />
+          <Deck />
           <Timeline key={`steps-${scenario.id}`} />
           <FixPanel key={`fix-${scenario.id}`} />
         </main>

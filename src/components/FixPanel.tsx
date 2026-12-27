@@ -56,7 +56,7 @@ export function FixPanel() {
   };
 
   return (
-    <section id="fix" aria-labelledby="fix-title" className="scroll-mt-4">
+    <section id="fix" aria-labelledby="fix-title" className="scroll-mt-16 lg:scroll-mt-48">
       <h3 id="fix-title" className="text-lg font-semibold tracking-tight">Can you fix it?</h3>
       <p className="mt-1 max-w-prose text-sm text-muted">
         One good run proves nothing, because these bugs only show up in some orders. A real fix holds in all of them.

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createState, runAll } from '../engine/scheduler.ts';
 import { scenarios, type Scenario } from '../engine/scenarios.ts';
 import type { EngineState, Level, Step } from '../engine/types.ts';
+import type { View } from '../lib/showView.ts';
 import { readSolved, writeSolved } from '../lib/solved.ts';
 
 type LabStore = {
@@ -11,6 +12,7 @@ type LabStore = {
   history: EngineState[];   // every state from start to finish, already computed
   cursor: number;           // the one on screen
   playing: boolean;
+  view: View;               // which part small screens show
   solved: string[];         // 'lost-update:level', 'lost-update:steps', ...
   load: (id: string, level?: Level, steps?: Step[]) => void;
   setLevel: (level: Level) => void;
@@ -22,6 +24,7 @@ type LabStore = {
   togglePlay: () => void;
   tick: () => void;
   markSolved: (key: string) => void;
+  setView: (view: View) => void;
 };
 
 const film = (scenario: Scenario, steps: Step[], level: Level) => ({
@@ -38,6 +41,7 @@ export const useLabStore = create<LabStore>()((set, get) => {
   return {
     ...film(first, first.steps, first.startLevel),
     cursor: 0,
+    view: 'steps',
     solved: readSolved(),
 
     load: (id, level, steps) => {
@@ -71,6 +75,7 @@ export const useLabStore = create<LabStore>()((set, get) => {
       writeSolved(solved);
       set({ solved });
     },
+    setView: (view) => set({ view }),
   };
 });
 

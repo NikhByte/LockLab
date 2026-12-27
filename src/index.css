@@ -74,7 +74,8 @@
   @media (pointer: coarse), (width < 40rem) {
     .btn, .field { min-height: 2.75rem; }
     .btn-icon { min-width: 2.75rem; }
-    .link, summary { @apply inline-flex min-h-11 items-center; }
+    .link { @apply inline-flex min-h-11 items-center; }
+    summary { @apply py-2.5; }
   }
   @media (prefers-reduced-motion: reduce) {
     .btn { transition: none; }

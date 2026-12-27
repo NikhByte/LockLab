@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const open = (page: Page, title: string) => page.getByRole('navigation').getByRole('button', { name: title }).click();
 const level = (page: Page, name: string) => page.getByText(name, { exact: true }).click();
+const playback = (page: Page) => page.getByRole('region', { name: 'Playback' });
 const runAll = (page: Page) => page.getByRole('button', { name: 'Run to the end' }).click();
 
 // Any error in the page fails the test, even if everything looks fine on screen.
@@ -23,22 +24,22 @@ test('write skew empties the hospital, and SERIALIZABLE saves it', async ({ page
 
   await level(page, 'Serializable');   // stays at the end, so the new ending shows right away
   await expect(page.getByText('Rule held:')).toBeVisible();
-  await expect(page.getByText('T2 got rolled back.', { exact: false }).first()).toBeVisible();
+  await expect(playback(page).getByText('T2 got rolled back.')).toBeVisible();
 });
 
 test('stepping back undoes a step', async ({ page }) => {
   await page.getByRole('button', { name: 'Next step' }).click();
   await page.getByRole('button', { name: 'Next step' }).click();
-  await expect(page.getByText('T1 writes wallet = 5000')).toBeVisible();
+  await expect(playback(page).getByText('T1 writes wallet = 5000')).toBeVisible();
   await page.getByRole('button', { name: 'Step back' }).click();
-  await expect(page.getByText('T1 writes wallet = 5000')).toHaveCount(0);
+  await expect(playback(page).getByText('T1 writes wallet = 5000')).toHaveCount(0);
 });
 
 test('arrow keys step through time', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowLeft');
-  await expect(page.getByText('1 of 7')).toBeVisible();
+  await expect(page.getByText('Step 1 of 7')).toBeVisible();
 });
 
 test('locking the read fixes the double spend in every order', async ({ page }) => {
