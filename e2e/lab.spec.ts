@@ -62,6 +62,14 @@ test('locking the read fixes the double spend in every order', async ({ page }) 
   await expect(page.getByText('Solved')).toHaveCount(1);
 });
 
+test('nothing covers the form while editing on a small screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Edit steps' }).click();
+  await expect(playback(page)).toBeHidden();
+  await page.getByRole('button', { name: 'Done editing' }).click();
+  await expect(playback(page)).toBeVisible();
+});
+
 test('the form explains what is wrong instead of saving nonsense', async ({ page }) => {
   await page.getByRole('button', { name: 'Edit steps' }).click();
   await page.getByRole('button', { name: 'Edit step 2' }).click();
