@@ -11,7 +11,7 @@ function VersionCard({ v, now }: { v: Version; now: EngineState }) {
   const seenBy = running.filter((t) => visibleVersion(now, t, v.key)?.id === v.id);
 
   return (
-    <li className="w-29 shrink-0">
+    <li className="min-w-0">
       <div className={`rounded-lg border bg-surface px-2.5 py-1.5 ${draft ? 'border-dashed border-muted' : 'border-line'} ${dead ? 'text-muted' : ''}`}>
         <div className="flex items-baseline justify-between gap-1">
           <span className={`font-mono font-medium ${dead ? 'line-through' : ''}`}>{v.value}</span>
@@ -34,12 +34,12 @@ export function VersionsPanel() {
 
   return (
     <section aria-labelledby="versions-title">
-      <h3 id="versions-title" className="mb-2 font-medium">Row versions</h3>
+      <h2 id="versions-title" className="mb-2 text-lg font-semibold">Row versions</h2>
       <ul className="flex flex-col gap-3">
         {keys.map((key) => (
           <li key={key}>
             <div className="mb-1 font-mono text-xs text-muted">{key}</div>
-            <ol className="flex flex-wrap gap-2" aria-label={`Versions of ${key}, oldest first`}>
+            <ol className="grid grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))] gap-2" aria-label={`Versions of ${key}, oldest first`}>
               {now.versions.filter((v) => v.key === key).map((v) => <VersionCard key={v.id} v={v} now={now} />)}
             </ol>
           </li>

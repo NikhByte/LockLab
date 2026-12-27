@@ -5,7 +5,7 @@ import { useLabStore, useNow } from '../store/useLabStore.ts';
 
 const R = 24;
 const SPOTS: Record<number, { x: number; y: number }[]> = {
-  2: [{ x: 90, y: 50 }, { x: 270, y: 50 }],
+  2: [{ x: 90, y: 34 }, { x: 270, y: 34 }],
   3: [{ x: 90, y: 40 }, { x: 270, y: 40 }, { x: 180, y: 140 }],
 };
 
@@ -30,9 +30,9 @@ export function WaitForGraph() {
 
   return (
     <section aria-labelledby="graph-title">
-      <h3 id="graph-title" className="mb-1 font-medium">Who waits for whom</h3>
-      <p className={`text-sm ${deadlock ? 'font-medium text-bad' : 'text-muted'}`}>{summary}</p>
-      <svg viewBox={`0 0 360 ${ids.length === 2 ? 100 : 180}`} className="mt-1 w-full max-w-sm" aria-hidden="true">
+      <h2 id="graph-title" className="mb-2 text-lg font-semibold">Who waits for whom</h2>
+      <p className={`${deadlock ? 'font-medium text-bad' : 'text-muted'}`}>{summary}</p>
+      <svg viewBox={`0 0 360 ${ids.length === 2 ? 68 : 180}`} className="mt-2 w-full max-w-sm" aria-hidden="true">
         <defs>
           {['calm', 'loop'].map((kind) => (
             <marker key={kind} id={`tip-${kind}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">

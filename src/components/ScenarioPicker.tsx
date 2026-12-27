@@ -8,18 +8,18 @@ export function ScenarioPicker() {
   const solved = useLabStore((s) => s.solved);
 
   return (
-    <nav aria-label="Scenarios" className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">
-      <ul className="flex gap-1 pb-1 lg:flex-col">
+    <nav aria-label="Scenarios" className="-mx-4 overflow-x-auto px-4 lg:col-span-full lg:mx-0 lg:overflow-visible lg:px-0 xl:sticky xl:top-2 xl:col-span-1 xl:self-start">
+      <ul className="flex gap-1 pb-1 lg:grid lg:grid-cols-6 xl:flex xl:flex-col">
         {scenarios.map((sc) => (
-          <li key={sc.id} className="shrink-0">
+          <li key={sc.id} className="shrink-0 lg:shrink">
             <button
               type="button"
               onClick={() => load(sc.id)}
               aria-current={sc.id === activeId ? 'true' : undefined}
-              className="w-full rounded-lg px-3 py-2 text-left hover:bg-surface aria-[current]:bg-surface aria-[current]:shadow-sm"
+              className="h-full w-full rounded-lg border border-transparent px-3 py-2 text-left hover:bg-surface aria-[current]:border-edge aria-[current]:bg-surface"
             >
-              <span className="block font-medium whitespace-nowrap">{sc.title}</span>
-              <span className="block text-xs text-muted">{ANOMALIES[sc.bug].name}{solved.some((k) => k.startsWith(`${sc.id}:`)) && ', fixed'}</span>
+              <span className="block leading-snug font-medium max-lg:whitespace-nowrap">{sc.title}</span>
+              <span className="mt-0.5 block text-sm text-muted">{ANOMALIES[sc.bug].name}{solved.some((k) => k.startsWith(`${sc.id}:`)) && ', fixed'}</span>
             </button>
           </li>
         ))}

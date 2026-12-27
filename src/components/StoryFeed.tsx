@@ -7,7 +7,7 @@ export function StoryFeed() {
 
   return (
     <section aria-labelledby="story-title">
-      <h3 id="story-title" className="mb-2 font-medium">Everything so far</h3>
+      <h2 id="story-title" className="mb-2 text-lg font-semibold">Everything so far</h2>
       {events.length === 0 && <p className="text-sm text-muted">Nothing yet. Each step is listed here, and you can jump back to it.</p>}
       <ol>
         {events.map((e, i) => {

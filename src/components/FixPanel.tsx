@@ -28,10 +28,10 @@ function GoalCard({ title, text, solved, children }: { title: string; text: stri
   return (
     <li className={`rounded-xl border bg-surface px-4 py-3 ${solved ? 'border-good' : 'border-line'}`}>
       <div className="flex items-baseline justify-between gap-3">
-        <h4 className="font-medium">{title}</h4>
+        <h3 className="font-medium">{title}</h3>
         {solved && <span className="text-sm font-medium text-good">Solved</span>}
       </div>
-      <p className="mt-0.5 text-sm text-muted">{text}</p>
+      <p className="mt-0.5">{text}</p>
       {children}
     </li>
   );
@@ -56,15 +56,15 @@ export function FixPanel() {
   };
 
   return (
-    <section id="fix" aria-labelledby="fix-title" className="scroll-mt-16 lg:scroll-mt-48">
-      <h3 id="fix-title" className="text-lg font-semibold tracking-tight">Can you fix it?</h3>
-      <p className="mt-1 max-w-prose text-sm text-muted">
+    <section aria-labelledby="fix-title">
+      <h2 id="fix-title" className="text-lg font-semibold">Fix the bug</h2>
+      <p className="mt-1 max-w-prose">
         One good run proves nothing, because these bugs only show up in some orders. A real fix holds in all of them.
       </p>
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         <button type="button" onClick={check} className="btn btn-line">Try every order</button>
-        <div role="status" className="min-w-0 flex-1 basis-72 text-sm">
+        <div role="status" className="min-w-0 flex-1 basis-72">
           {fresh && <>
             <ReportText report={fresh.report} />
             {fresh.verdict && <p className={`font-medium ${fresh.verdict.won ? 'text-good' : ''}`}>{fresh.verdict.text}</p>}
@@ -82,7 +82,7 @@ export function FixPanel() {
         )}
         <GoalCard title="Change only the steps" solved={solved.includes(`${scenario.id}:steps`)}
           text={`Stay at ${levelName}. The rule must hold, nobody gets rolled back, and every transaction still does its job.`}>
-          <details className="mt-2 text-sm">
+          <details className="mt-2">
             <summary className="font-medium">Give me a hint</summary>
             <p className="mt-1">{rewrite.hint}</p>
             <button type="button" className="link" onClick={() => load(scenario.id, rewrite.level, rewrite.solution)}>

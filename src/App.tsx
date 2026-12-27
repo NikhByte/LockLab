@@ -8,8 +8,10 @@ import { StoryFeed } from './components/StoryFeed.tsx';
 import { ThemeButton } from './components/ThemeButton.tsx';
 import { Timeline } from './components/Timeline.tsx';
 import { VersionsPanel } from './components/VersionsPanel.tsx';
+import { ViewTabs } from './components/ViewTabs.tsx';
 import { WaitForGraph } from './components/WaitForGraph.tsx';
 import { usePlaybackKeys } from './lib/usePlaybackKeys.ts';
+import type { View } from './lib/showView.ts';
 import { useSharedLab } from './lib/useSharedLab.ts';
 import { useLabStore } from './store/useLabStore.ts';
 
@@ -17,11 +19,13 @@ export default function App({ linkBrokenAtStart }: { linkBrokenAtStart: boolean 
   const [linkBroken, dismiss] = useSharedLab(linkBrokenAtStart);
   usePlaybackKeys();
   const scenario = useLabStore((s) => s.scenario);
+  const view = useLabStore((s) => s.view);
+  const only = (name: View) => (view === name ? 'min-w-0' : 'min-w-0 max-lg:hidden');
 
   return (
     <div className="mx-auto max-w-[1480px] px-4 pb-72 lg:px-6 lg:pb-16">
       <header className="flex items-center justify-between gap-4 py-4">
-        <h1 className="text-lg font-semibold tracking-tight">LockLab</h1>
+        <p className="text-lg font-semibold tracking-tight">LockLab</p>
         <div className="flex min-w-0 items-center gap-1">
           <ThemeButton />
           <ShareButton />
@@ -33,23 +37,25 @@ export default function App({ linkBrokenAtStart }: { linkBrokenAtStart: boolean 
           <button type="button" onClick={dismiss} className="btn btn-bare">Got it</button>
         </p>
       )}
-      <div className="grid gap-6 lg:grid-cols-[208px_minmax(0,1fr)] xl:grid-cols-[208px_minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[200px_minmax(0,1fr)_340px]">
         <ScenarioPicker />
         <main className="flex min-w-0 flex-col gap-5">
           <div>
-            <h2 className="text-2xl font-semibold tracking-tight">{scenario.title}</h2>
-            <p className="mt-1 text-muted">{scenario.story}</p>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{scenario.title}</h1>
+            <p className="mt-1">{scenario.story}</p>
           </div>
           <LevelPicker />
           <Deck />
-          <Timeline key={`steps-${scenario.id}`} />
-          <FixPanel key={`fix-${scenario.id}`} />
+          <ViewTabs />
+          <div id="steps" className={`scroll-mt-14 lg:scroll-mt-48 ${only('steps')}`}><Timeline key={scenario.id} /></div>
+          <div id="fix" className={`scroll-mt-14 lg:mt-6 lg:scroll-mt-48 ${only('fix')}`}><FixPanel key={scenario.id} /></div>
         </main>
-        <aside className="flex min-w-0 flex-col gap-6 lg:col-start-2 xl:col-start-auto">
-          <StoryFeed />
-          <LocksPanel />
+        <aside id="inside" aria-label="Inside the database"
+          className={`flex scroll-mt-14 flex-col gap-6 lg:sticky lg:top-2 lg:-mx-1 lg:max-h-[calc(100dvh-1rem)] lg:self-start lg:overflow-y-auto lg:px-1 lg:pb-4 ${only('inside')}`}>
           <WaitForGraph />
+          <LocksPanel />
           <VersionsPanel />
+          <StoryFeed />
         </aside>
       </div>
     </div>

@@ -72,7 +72,7 @@ export function Timeline() {
   return (
     <section ref={section} aria-label="Timeline" style={columns}>
       <div className="mb-3 flex flex-wrap items-center gap-1">
-        <h3 className="mr-auto font-medium">Steps</h3>
+        <h2 className="mr-auto text-lg font-semibold">Steps</h2>
         {steps !== scenario.steps && (
           <button type="button" className="btn btn-bare" onClick={() => { setSteps(scenario.steps); setOpenId(null); }}>Undo all changes</button>
         )}
