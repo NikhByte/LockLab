@@ -121,6 +121,7 @@ export function problemsIn({ people, things, rule }: Mine): Problem[] {
       if (a.when?.kind === 'worked' && !checked.has(a.when.thing)) say(`${who} has no earlier check on ${nameOf(a.when.thing)}.`);
       if (a.do === 'copy' && !seen.has(a.from)) say(`${who} has to look at ${nameOf(a.from)} before writing it down.`);
       if (a.do === 'copy' && a.from === a.thing) say(`${who} writes ${nameOf(a.from)} into itself.`);
+      if (a.do === 'change' && things.find((t) => t.id === a.thing)!.unit === 'yesno') say(`${nameOf(a.thing)} is yes or no. Set it instead of taking or adding.`);
       if (a.do === 'change' && a.by === 0) say(`${who} changes ${nameOf(a.thing)} by 0.`);
       if (a.do === 'change' && a.how === 'seen' && !seen.has(a.thing)) say(`${who} has to look at ${nameOf(a.thing)} before using the number seen.`);
       if (a.do === 'change' && a.how === 'direct' && a.atLeast !== undefined) checked.add(a.thing);

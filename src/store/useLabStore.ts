@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createState, runAll } from '../engine/scheduler.ts';
 import { scenarios, type Scenario } from '../engine/scenarios.ts';
 import type { EngineState, Level, Step } from '../engine/types.ts';
+import { sameSteps } from '../lib/editSteps.ts';
 import { readSolved, writeSolved } from '../lib/solved.ts';
 
 type LabStore = {
@@ -14,6 +15,7 @@ type LabStore = {
   playing: boolean;
   solved: string[];         // ids of the stories this browser has fixed
   load: (id: string, level?: Level, steps?: Step[]) => void;
+  open: (scenario: Scenario, level?: Level, steps?: Step[]) => void;
   setLevel: (level: Level) => void;
   setSteps: (steps: Step[]) => void;
   undo: () => void;
@@ -44,9 +46,11 @@ export const useLabStore = create<LabStore>()((set, get) => {
     earlier: [],
     solved: readSolved(),
 
-    load: (id, level, steps) => {
-      const sc = scenarios.find((s) => s.id === id) ?? first;
-      set({ ...film(sc, steps ?? sc.steps, level ?? sc.startLevel), cursor: 0, earlier: [] });
+    load: (id, level, steps) => get().open(scenarios.find((s) => s.id === id) ?? first, level, steps),
+    open: (sc, level = sc.startLevel, steps = sc.steps) => {
+      // steps that came through a link are a copy, so spot when nothing was changed
+      const chosen = sameSteps(steps, sc.steps) ? sc.steps : steps;
+      set({ ...film(sc, chosen, level), cursor: 0, earlier: [] });
     },
     setLevel: (level) => {
       // At the end? Stay at the end, so flipping the level shows the new ending right away.

@@ -159,8 +159,15 @@ export function storyOf(mine: Mine): string {
 const madeFrom = new WeakMap<Scenario, Mine>();
 export const mineOf = (sc: Scenario): Mine | undefined => madeFrom.get(sc);
 
-// Only call this when problemsIn(mine) is empty.
-export function compile(mine: Mine): Scenario {
+// Half-finished scenarios get a picture too, so empty names need something to show.
+const withNames = (m: Mine): Mine => ({
+  ...m,
+  people: m.people.map((p, i) => ({ ...p, name: p.name.trim() || `Person ${i + 1}` })),
+  things: m.things.map((t, i) => ({ ...t, name: t.name.trim() || `Data ${i + 1}` })),
+});
+
+export function compile(made: Mine): Scenario {
+  const mine = withNames(made);
   const keys = keysFor(mine.things);
   const key = (id: string) => keys.get(id)!;
   const sc: Scenario = {
@@ -175,7 +182,7 @@ export function compile(mine: Mine): Scenario {
   // Open on a timing that goes wrong, if there is one. That's what people came to see.
   sc.steps = tryOrders(sc, sc.steps, sc.startLevel).example ?? sc.steps;
   giveCast(sc, castFor(mine, key));
-  madeFrom.set(sc, mine);
+  madeFrom.set(sc, made);
   return sc;
 }
 

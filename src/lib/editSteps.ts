@@ -25,6 +25,10 @@ export function addStep(steps: Step[], tx: TxId, op: Op): Step[] {
 export const addTransaction = (steps: Step[], tx: TxId): Step[] =>
   addStep(addStep(steps, tx, { kind: 'BEGIN' }), tx, { kind: 'COMMIT' });
 
+// The same steps in the same order. Ids don't matter.
+export const sameSteps = (a: Step[], b: Step[]): boolean =>
+  JSON.stringify(a.map(({ tx, op }) => [tx, op])) === JSON.stringify(b.map(({ tx, op }) => [tx, op]));
+
 // Same work per transaction, even if the transactions are mixed in a different order.
 export function sameLanes(a: Step[], b: Step[]): boolean {
   const lanes = (steps: Step[]) => JSON.stringify(

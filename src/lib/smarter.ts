@@ -1,4 +1,5 @@
 import { judge, rewrites } from '../engine/challenges.ts';
+import { neverGoesBad } from '../engine/orders.ts';
 import type { Scenario } from '../engine/scenarios.ts';
 import type { Step } from '../engine/types.ts';
 import { castOf } from './cast.ts';
@@ -44,6 +45,7 @@ function lockAllFirst(p: Person, order: string[]): Person {
 }
 
 function findFor(sc: Scenario, mine: Mine): Smarter | null {
+  if (neverGoesBad(sc, sc.steps, sc.startLevel)) return null;   // nothing to fix
   const order = mine.things.map((t) => t.id);
   const ideas: [string, (p: Person) => Person][] = [
     ['Check and change it in one go, with no gap in between.', inOneGo],
