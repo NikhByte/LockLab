@@ -123,6 +123,44 @@ The first version showed everything at once and expected people to know the word
 
 Done when someone who has never heard of isolation levels can say what went wrong and what fixed it.
 
+### Phase 8: my playground
+
+The six stories teach. The playground lets people test their own case: a seat booking, a coupon, a wallet, an approval. They describe it in plain words, and the same engine and the same picture run it.
+
+A scenario has four parts:
+
+| Part | What you decide | Example |
+| --- | --- | --- |
+| People | two or three names | Rahul, Priya |
+| Data | up to five things, each a number, money, or yes/no, with a starting value | Seats left: 1, Tickets sold: 0 |
+| Steps | what each one does, in order | look at Seats left, take 1 if there was at least 1 |
+| Rule | what must be true at the end | Seats left + Tickets sold is exactly 1 |
+
+The steps people can pick:
+
+- Look at something, or look and lock it
+- Take or add an amount, either using the number seen earlier or in one go
+- Set something to a value
+- Write down what was seen somewhere else
+- Finish, or give up
+
+Build order:
+
+- [ ] Engine: run to the end without keeping every state, so thousands of timings stay fast
+- [ ] Engine: an add or take can depend on an earlier check
+- [ ] Describe a scenario as plain data, check it strictly, and explain what is missing in one sentence
+- [ ] Turn it into something the engine can run, with words and a picture
+- [ ] Start on a timing that goes wrong, and say so when the rule breaks even one at a time
+- [ ] Find a fix by itself: change in one go, lock while looking, or lock everything in the same order
+- [ ] Templates to start from
+- [ ] Maker panel beside the live picture: people, data, steps, rule, undo
+- [ ] Save in this browser, copy a link, copy as SQL
+- [ ] Browser tests that build a scenario from nothing
+
+Left out for now: counting a whole list (the surprise order story) and more than three people. Three people with six steps each already have millions of timings, so those are sampled.
+
+Done when someone can test the last seat in a cinema without reading anything first.
+
 ### Later
 
 - [ ] Compare results with a real PostgreSQL and write them up
