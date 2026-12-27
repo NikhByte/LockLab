@@ -146,16 +146,16 @@ The steps people can pick:
 
 Build order:
 
-- [ ] Engine: run to the end without keeping every state, so thousands of timings stay fast
-- [ ] Engine: an add or take can depend on an earlier check
-- [ ] Describe a scenario as plain data, check it strictly, and explain what is missing in one sentence
-- [ ] Turn it into something the engine can run, with words and a picture
-- [ ] Start on a timing that goes wrong, and say so when the rule breaks even one at a time
-- [ ] Find a fix by itself: change in one go, lock while looking, or lock everything in the same order
-- [ ] Templates to start from
-- [ ] Maker panel beside the live picture: people, data, steps, rule, undo
-- [ ] Save in this browser, copy a link, copy as SQL
-- [ ] Browser tests that build a scenario from nothing
+- [x] Engine: run to the end without keeping every state, so thousands of timings stay fast
+- [x] Engine: an add or take can depend on an earlier check
+- [x] Describe a scenario as plain data, check it strictly, and explain what is missing in one sentence
+- [x] Turn it into something the engine can run, with words and a picture
+- [x] Start on a timing that goes wrong, and say so when the rule breaks even one at a time
+- [x] Find a fix by itself: change in one go, lock while looking, or lock everything in the same order
+- [x] Templates to start from
+- [x] Maker panel beside the live picture: people, data, steps, rule, undo
+- [x] Save in this browser, copy a link, copy as SQL
+- [x] Browser tests that build a scenario from nothing
 
 Left out for now: counting a whole list (the surprise order story) and more than three people. Three people with six steps each already have millions of timings, so those are sampled.
 

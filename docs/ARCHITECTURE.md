@@ -92,14 +92,36 @@ The engine knows nothing about ATMs or doctors. Three small modules sit between 
 
 A test runs every scenario at every level and fails if any sentence contains database jargon.
 
+## Scenarios people make
+
+A scenario from the playground is plain data (`mine.ts`): people, things, steps and a rule. It is checked field by field when it comes from storage or a link, because neither can be trusted.
+
+```mermaid
+flowchart LR
+  M[mine.ts: plain data] --> C[compile.ts]
+  C --> SC[Scenario for the engine]
+  C --> W[Words and icons for the picture]
+  C --> O[A first order that goes wrong]
+  M --> F[smarter.ts: three ways to rewrite the steps]
+  F --> J[judge: keep the first that holds in every order]
+```
+
+- Names become table names (`Seats left` is `seats_left`), avoiding words SQL keeps for itself.
+- `problemsIn` lists what is missing, in words, with the exact step it belongs to. Half-finished scenarios still get a picture.
+- `breaksOneAtATime` runs people one after another. If the rule breaks even then, the steps or the rule are wrong, not the timing.
+- Two people with six steps each have 12,870 timings, so `runToEnd` keeps one state instead of the whole history. Above 1,000 timings a fixed random sample is used, and the screen says so.
+
+Not possible yet: counting a list, as in the surprise order story.
+
 ## How it is tested
 
 - Unit tests for versions, locks, the graph, the scheduler and the detector.
 - A matrix of all 6 scenarios at all 4 levels.
 - 2,000 random schedules at `SERIALIZABLE`. Each result must equal some one-at-a-time order, which is the definition of serializable.
 - 2,000 random schedules at `REPEATABLE READ`. None may show a dirty read, non-repeatable read, phantom or lost update.
-- Browser tests on desktop and phone sizes.
+- Random clicking in the maker: whatever comes out must still save, draw, read as sentences and export.
+- Browser tests on desktop and phone sizes, including one that builds a movie booking from nothing.
 
 ## Share links
 
-The link holds the scenario id, level and steps after the `#`, which browsers do not send to a server. Links are treated as untrusted. Each step is rebuilt from known fields, and anything unexpected opens the default lab with a notice.
+The link holds the story id or the whole scenario somebody made, plus the level and steps, after the `#`, which browsers do not send to a server. Links are treated as untrusted. Each step is rebuilt from known fields, and anything unexpected opens the default lab with a notice.

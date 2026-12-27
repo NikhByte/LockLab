@@ -8,6 +8,23 @@ Six short stories, each one a real database bug: a double spend, a failed paymen
 
 Under the hood it runs a small transaction engine in the browser, with row versions, locks, a lock queue and deadlock detection. The pictures show what that engine really does. No backend, no login.
 
+## Test your own case
+
+Open **My playground** and describe your situation in plain words:
+
+1. **People**: two or three names. A person can also be a device, an app or a nightly job.
+2. **Data**: up to five things, each a number, money, or yes/no.
+3. **Steps**: what each one does, like "look at Seats left" and "take 1, only if there was at least 1".
+4. **Rule**: what must be true at the end, like "Seats left + Tickets sold is exactly 1".
+
+![The last seat: Rahul and Priya both buy the only ticket, and the playground shows how often that happens](docs/playground.png)
+
+The picture follows every change. LockLab runs every possible timing, opens on one that goes wrong, and looks for a fix by itself: change it in one go, lock while looking, or lock everything in the same order. It also tells you when the rule breaks even if people politely go one at a time, because then no protection can help.
+
+Six templates are ready to change: the last seat, a one-time coupon, a shared wallet, the last admin, a changing price, and money moving both ways.
+
+Your scenarios are saved in your browser. "Copy link" shares the whole thing, and "Copy as SQL" under the hood gives you the statements to try on a real PostgreSQL.
+
 ## Run it
 
 Needs Node 24, or Node 22 from version 22.12.
