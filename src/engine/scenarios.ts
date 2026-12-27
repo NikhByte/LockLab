@@ -25,7 +25,7 @@ const sum = (rows: Record<string, number>, prefix: string) =>
   Object.entries(rows).filter(([k]) => k.startsWith(prefix)).reduce((n, [, v]) => n + v, 0);
 
 export const dirtyRead: Scenario = {
-  id: 'dirty-read', title: 'The phantom top-up',
+  id: 'dirty-read', title: 'The money that never was',
   story: 'Shop ships a phone using wallet money from a payment that then fails.',
   bug: 'DIRTY_READ', startLevel: 'READ_UNCOMMITTED',
   rows: { wallet: 0 },

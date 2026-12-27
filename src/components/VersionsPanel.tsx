@@ -6,7 +6,7 @@ import { TxTag } from './TxTag.tsx';
 function VersionCard({ v, now }: { v: Version; now: EngineState }) {
   const dead = isDead(now, v);
   const draft = !dead && committedAt(now, v) === null;
-  const state = dead ? 'rolled back' : draft ? 'not committed' : v.by === 'SETUP' ? 'from the start' : 'committed';
+  const state = dead ? 'rolled back' : draft ? 'uncommitted' : v.by === 'SETUP' ? 'from the start' : 'committed';
   const running = Object.values(now.txs).filter((t) => t.status === 'ACTIVE' || t.status === 'BLOCKED');
   const seenBy = running.filter((t) => visibleVersion(now, t, v.key)?.id === v.id);
 

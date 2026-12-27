@@ -4,11 +4,11 @@ import { TxTag } from './TxTag.tsx';
 
 const WORD: Record<Lock['mode'], string> = { S: 'shared', X: 'exclusive' };
 
-function Row({ lock, waiting }: { lock: Lock; waiting?: boolean }) {
+function Row({ lock, waiting, verb }: { lock: Lock; waiting?: boolean; verb: string }) {
   return (
     <li className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm ${waiting ? 'border-dashed border-muted text-muted' : 'border-line bg-surface'}`}>
       <TxTag id={lock.tx} />
-      <span>{waiting ? 'waits for' : 'holds'}</span>
+      <span>{verb}</span>
       <span><b className="font-mono font-semibold">{lock.mode}</b> <span className="text-muted">({WORD[lock.mode]})</span></span>
       <span className="ml-auto truncate font-mono text-[13px]">{lock.key}</span>
     </li>
@@ -16,7 +16,7 @@ function Row({ lock, waiting }: { lock: Lock; waiting?: boolean }) {
 }
 
 export function LocksPanel() {
-  const { held, queue } = useNow();
+  const { held, queue, txs } = useNow();
   return (
     <section aria-labelledby="locks-title">
       <h3 id="locks-title" className="mb-2 font-medium">Locks</h3>
@@ -24,8 +24,8 @@ export function LocksPanel() {
         ? <p className="text-sm text-muted">Nobody holds a lock right now.</p>
         : (
           <ul className="flex flex-col gap-1.5">
-            {held.map((l) => <Row key={`h${l.tx}${l.mode}${l.key}`} lock={l} />)}
-            {queue.map((l) => <Row key={`q${l.tx}`} lock={l} waiting />)}
+            {held.map((l) => <Row key={`h${l.tx}${l.mode}${l.key}`} lock={l} verb="holds" />)}
+            {queue.map((l) => <Row key={`q${l.tx}`} lock={l} waiting verb={txs[l.tx]?.status === 'BLOCKED' ? 'waits for' : 'is next for'} />)}
           </ul>
         )}
     </section>

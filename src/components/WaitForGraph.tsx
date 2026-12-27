@@ -45,7 +45,7 @@ export function WaitForGraph() {
           const len = Math.hypot(b.x - a.x, b.y - a.y);
           const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
           const side = 9;   // nudge sideways, or T1->T2 and T2->T1 would sit on top of each other
-          const reach = Math.sqrt(R * R - side * side) + 2;
+          const reach = Math.sqrt(R * R - side * side) + 5;
           const hot = inLoop(from, to);
           return (
             <line key={from + to} markerEnd={`url(#tip-${hot ? 'loop' : 'calm'})`}
