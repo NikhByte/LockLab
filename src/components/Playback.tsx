@@ -37,6 +37,7 @@ export function Playback() {
           className="w-full accent-ink" aria-label="Move through time" />
         <span className="shrink-0 tabular-nums">{cursor} of {last}</span>
       </label>
+      <span className="hidden pr-2 text-[13px] text-muted 2xl:block">← → to step, space to play</span>
     </div>
   );
 }
