@@ -5,6 +5,7 @@ import { useLabStore } from '../store/useLabStore.ts';
 export function ScenarioPicker() {
   const activeId = useLabStore((s) => s.scenario.id);
   const load = useLabStore((s) => s.load);
+  const solved = useLabStore((s) => s.solved);
 
   return (
     <nav aria-label="Scenarios" className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">
@@ -18,7 +19,7 @@ export function ScenarioPicker() {
               className="w-full rounded-lg px-3 py-2 text-left hover:bg-surface aria-[current]:bg-surface aria-[current]:shadow-sm"
             >
               <span className="block font-medium whitespace-nowrap">{sc.title}</span>
-              <span className="block text-[13px] text-muted">{ANOMALIES[sc.bug].name}</span>
+              <span className="block text-[13px] text-muted">{ANOMALIES[sc.bug].name}{solved.some((k) => k.startsWith(`${sc.id}:`)) && ', fixed'}</span>
             </button>
           </li>
         ))}

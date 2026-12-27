@@ -52,3 +52,9 @@ test('an unknown scenario falls back to the first one', () => {
   lab().load('nope');
   expect(lab().scenario.id).toBe('dirty-read');
 });
+
+test('a solved challenge is remembered once', () => {
+  lab().markSolved('lost-update:level');
+  lab().markSolved('lost-update:level');
+  expect(lab().solved.filter((k) => k === 'lost-update:level')).toHaveLength(1);
+});

@@ -1,3 +1,4 @@
+import { FixPanel } from './components/FixPanel.tsx';
 import { LocksPanel } from './components/LocksPanel.tsx';
 import { LevelPicker } from './components/LevelPicker.tsx';
 import { Playback } from './components/Playback.tsx';
@@ -27,7 +28,8 @@ export default function App() {
           <LevelPicker />
           <Playback />
           <RuleBanner />
-          <Timeline />
+          <Timeline key={`steps-${scenario.id}`} />
+          <FixPanel key={`fix-${scenario.id}`} />
         </main>
         <aside className="flex min-w-0 flex-col gap-6 lg:col-start-2 xl:col-start-auto">
           <StoryFeed />

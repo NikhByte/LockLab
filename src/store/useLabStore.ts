@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createState, runAll } from '../engine/scheduler.ts';
 import { scenarios, type Scenario } from '../engine/scenarios.ts';
 import type { EngineState, Level, Step } from '../engine/types.ts';
+import { readSolved, writeSolved } from '../lib/solved.ts';
 
 type LabStore = {
   scenario: Scenario;
@@ -10,6 +11,7 @@ type LabStore = {
   history: EngineState[];   // every state from start to finish, already computed
   cursor: number;           // the one on screen
   playing: boolean;
+  solved: string[];         // 'lost-update:level', 'lost-update:steps', ...
   load: (id: string, level?: Level, steps?: Step[]) => void;
   setLevel: (level: Level) => void;
   setSteps: (steps: Step[]) => void;
@@ -19,6 +21,7 @@ type LabStore = {
   reset: () => void;
   togglePlay: () => void;
   tick: () => void;
+  markSolved: (key: string) => void;
 };
 
 const film = (scenario: Scenario, steps: Step[], level: Level) => ({
@@ -35,6 +38,7 @@ export const useLabStore = create<LabStore>()((set, get) => {
   return {
     ...film(first, first.steps, first.startLevel),
     cursor: 0,
+    solved: readSolved(),
 
     load: (id, level, steps) => {
       const sc = scenarios.find((s) => s.id === id) ?? first;
@@ -60,6 +64,12 @@ export const useLabStore = create<LabStore>()((set, get) => {
       const { playing, cursor } = get();
       if (!playing) return;
       set({ cursor: Math.min(cursor + 1, last()), playing: cursor + 1 < last() });
+    },
+    markSolved: (key) => {
+      if (get().solved.includes(key)) return;
+      const solved = [...get().solved, key];
+      writeSolved(solved);
+      set({ solved });
     },
   };
 });

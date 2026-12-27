@@ -21,6 +21,10 @@ export function RuleBanner() {
         <p><strong className="font-semibold">{verdict}:</strong> {rule.label}</p>
         <p className="tabular-nums">Committed so far: {rule.actual(rows)}</p>
       </div>
+      {isEnd && !holds && (
+        <button type="button" className="mt-0.5 text-sm underline underline-offset-2"
+          onClick={() => document.getElementById('fix')?.scrollIntoView({ behavior: 'smooth' })}>Try to fix it</button>
+      )}
       {isEnd && kickedOut.length > 0 && (
         <p className="mt-0.5 text-sm text-muted">{kickedOut.join(' and ')} got rolled back. A real app would run it again.</p>
       )}
