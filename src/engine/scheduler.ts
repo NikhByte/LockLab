@@ -133,7 +133,7 @@ export function step(prev: EngineState): EngineState {
         seen: Object.fromEntries(vs.map((v) => [v.key, v.id])) };
       const bad = checkRead(s, tx, rec);
       s.reads.push(rec);
-      return say(tx.id, 'OK', `${tx.id} counts ${op.prefix}* rows with value >= ${op.min}: ${count}.`, bad);
+      return say(tx.id, 'OK', `${tx.id} counts ${count} ${count === 1 ? 'row' : 'rows'} in ${op.prefix}* with a value of at least ${op.min}.`, bad);
     }
 
     case 'WRITE': {
