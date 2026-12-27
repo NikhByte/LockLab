@@ -6,6 +6,7 @@ import { ScenarioPicker } from './components/ScenarioPicker.tsx';
 import { StoryFeed } from './components/StoryFeed.tsx';
 import { Timeline } from './components/Timeline.tsx';
 import { VersionsPanel } from './components/VersionsPanel.tsx';
+import { WaitForGraph } from './components/WaitForGraph.tsx';
 import { useLabStore } from './store/useLabStore.ts';
 
 export default function App() {
@@ -31,6 +32,7 @@ export default function App() {
         <aside className="flex min-w-0 flex-col gap-6 lg:col-start-2 xl:col-start-auto">
           <StoryFeed />
           <LocksPanel />
+          <WaitForGraph />
           <VersionsPanel />
         </aside>
       </div>
