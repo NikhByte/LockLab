@@ -1,6 +1,6 @@
 import { committedRows } from './mvcc.ts';
 import { neverGoesBad, tryOrders, type OrderReport } from './orders.ts';
-import { createState, runAll } from './scheduler.ts';
+import { createState, runToEnd } from './scheduler.ts';
 import type { Scenario } from './scenarios.ts';
 import type { Level, Op, Step, TxId } from './types.ts';
 
@@ -75,7 +75,7 @@ export function doesSameJob(scenario: Scenario, steps: Step[]): boolean {
   const txs = [...new Set([...scenario.steps, ...steps].map((s) => s.tx))];
   const alone = (program: Step[], order: TxId[]) => {
     const inTurn = order.flatMap((tx) => program.filter((s) => s.tx === tx));
-    return committedRows(runAll(createState(scenario.rows, inTurn, 'SERIALIZABLE')).at(-1)!);
+    return committedRows(runToEnd(createState(scenario.rows, inTurn, 'SERIALIZABLE')));
   };
   return orders(txs).every((order) => {
     const wanted = alone(scenario.steps, order);

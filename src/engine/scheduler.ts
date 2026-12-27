@@ -38,8 +38,11 @@ function origin(s: EngineState, reader: Tx, v: Version): string {
 }
 
 export function step(prev: EngineState): EngineState {
-  const s = structuredClone(prev);   // from here on, mutate s freely. prev is safe.
+  return prev.todo.length === 0 ? prev : advance(structuredClone(prev));   // prev is safe, advance only touches the copy
+}
 
+// Changes s itself.
+function advance(s: EngineState): EngineState {
   // 1. pick the first step whose tx isn't blocked
   const next = s.todo.find((st) => s.txs[st.tx]?.status !== 'BLOCKED');
   const say = (
@@ -50,7 +53,7 @@ export function step(prev: EngineState): EngineState {
     return s;
   };
   if (!next) {
-    return s.todo.length === 0 ? prev : say(null, 'STUCK', 'Everyone left is waiting. Did someone forget to COMMIT?');
+    return say(null, 'STUCK', 'Everyone left is waiting. Did someone forget to COMMIT?');
   }
   const { op } = next;
   const tx: Tx = (s.txs[next.tx] ??= {
@@ -165,12 +168,21 @@ export function step(prev: EngineState): EngineState {
   }
 }
 
+const isOver = (s: EngineState) => s.todo.length === 0 || s.events.at(-1)?.kind === 'STUCK';
+
 // Every state from start to finish. The UI just moves an index over this array.
 export function runAll(start: EngineState): EngineState[] {
   const history = [start];
   while (true) {
     const last = history.at(-1)!;
-    if (last.todo.length === 0 || last.events.at(-1)?.kind === 'STUCK') return history;
+    if (isOver(last)) return history;
     history.push(step(last));
   }
+}
+
+// Only the last state, for when thousands of orders have to be tried. Same rules, one copy.
+export function runToEnd(start: EngineState): EngineState {
+  const s = structuredClone(start);
+  while (!isOver(s)) advance(s);
+  return s;
 }
