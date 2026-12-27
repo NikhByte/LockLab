@@ -1,0 +1,63 @@
+import type { Op, Step } from '../engine/types.ts';
+
+// Steps can come from the edit form or from a link somebody pasted. Neither is trusted:
+// build a clean copy from known fields, or return null.
+
+export const MAX_STEPS = 60;
+const LIMIT = 1_000_000_000;
+
+type Loose = Record<string, unknown>;
+const isObject = (x: unknown): x is Loose => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+export const isName = (x: unknown): x is string =>
+  typeof x === 'string' && /^[A-Za-z][\w:-]{0,30}$/.test(x) && !(x in Object.prototype);
+export const isNumber = (x: unknown): x is number =>
+  typeof x === 'number' && Number.isInteger(x) && Math.abs(x) <= LIMIT;
+
+export function parseOp(x: unknown): Op | null {
+  if (!isObject(x)) return null;
+  const { kind, key, as, prefix, min, by, value, onlyIf } = x;
+  switch (kind) {
+    case 'BEGIN': case 'COMMIT': case 'ROLLBACK':
+      return { kind };
+
+    case 'READ': case 'READ_FOR_UPDATE':
+      return isName(key) && isName(as) ? { kind, key, as } : null;
+
+    case 'RANGE_READ':
+      return isName(prefix) && isNumber(min) && isName(as) ? { kind, prefix, min, as } : null;
+
+    case 'INCREMENT': {
+      if (!isName(key) || !isNumber(by)) return null;
+      if (min !== undefined && !isNumber(min)) return null;
+      if (as !== undefined && !isName(as)) return null;
+      return { kind, key, by, ...(min !== undefined && { min }), ...(as !== undefined && { as }) };
+    }
+
+    case 'WRITE': {
+      if (!isName(key)) return null;
+      const cleanValue = isNumber(value) ? value
+        : isObject(value) && isName(value.note) && isNumber(value.plus) ? { note: value.note, plus: value.plus } : null;
+      if (cleanValue === null) return null;
+      if (onlyIf === undefined) return { kind, key, value: cleanValue };
+      if (!isObject(onlyIf) || !isName(onlyIf.note) || !isNumber(onlyIf.atLeast)) return null;
+      return { kind, key, value: cleanValue, onlyIf: { note: onlyIf.note, atLeast: onlyIf.atLeast } };
+    }
+
+    default:
+      return null;
+  }
+}
+
+// Ids are handed out again here, so a link can't smuggle in duplicates.
+export function parseSteps(x: unknown): Step[] | null {
+  if (!Array.isArray(x) || x.length > MAX_STEPS) return null;
+  const steps: Step[] = [];
+  for (const raw of x) {
+    const op = isObject(raw) ? parseOp(raw.op) : null;
+    const tx = isObject(raw) ? raw.tx : null;
+    if (!op || (tx !== 'T1' && tx !== 'T2' && tx !== 'T3')) return null;
+    steps.push({ id: steps.length + 1, tx, op });
+  }
+  return steps;
+}
