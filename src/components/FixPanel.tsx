@@ -11,6 +11,8 @@ import { useLabStore } from '../store/useLabStore.ts';
 
 const ICONS: Record<Level, LucideIcon> = { READ_UNCOMMITTED: EyeOff, READ_COMMITTED: Shield, REPEATABLE_READ: Camera, SERIALIZABLE: ShieldCheck };
 const count = (n: number) => n.toLocaleString('en-IN');
+// four people can overlap in more ways than anyone wants to read digit by digit
+const roughly = (n: number) => (n < 1_000_000 ? count(n) : `about ${n.toLocaleString('en', { notation: 'compact', compactDisplay: 'long', maximumFractionDigits: 0 })}`);
 
 function Levels() {
   const level = useLabStore((s) => s.level);
@@ -77,7 +79,7 @@ function EveryTiming() {
         {!sameJob && 'But the steps no longer do the same job as before. '}
         {report.bad === 0 && report.kickedOut > 0 && `In ${count(report.kickedOut)} of them someone gets cancelled and has to try again. `}
         {safe && lighter && (lighter.id === 'READ_UNCOMMITTED' ? 'It would even work with no protection. ' : `${lighter.name} protection would already be enough. `)}
-        {report.tried < report.total && `Picked at random from ${count(report.total)}. `}
+        {report.tried < report.total && `Picked at random from ${roughly(report.total)}. `}
         {report.bad > 0 && 'The same steps can overlap in many ways. A real fix works in all of them.'}
       </p>
       {onPostgres && <p className="mt-0.5 text-sm leading-snug text-muted">{onPostgres}</p>}

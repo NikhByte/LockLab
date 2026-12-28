@@ -1,4 +1,5 @@
-export type TxId = 'T1' | 'T2' | 'T3';
+export const TX_IDS = ['T1', 'T2', 'T3', 'T4'] as const;
+export type TxId = (typeof TX_IDS)[number];
 export type Level =
   | 'READ_UNCOMMITTED' | 'READ_COMMITTED' | 'REPEATABLE_READ' | 'SERIALIZABLE';
 

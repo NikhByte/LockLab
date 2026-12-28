@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { waitForEdges } from '../engine/deadlock.ts';
-import type { EngineState, Op, TxId } from '../engine/types.ts';
+import { TX_IDS, type EngineState, type Op, type TxId } from '../engine/types.ts';
 import { addStep, addTransaction, replaceOp } from '../lib/editSteps.ts';
 import { castOf } from '../lib/cast.ts';
 import { mineOf } from '../lib/compile.ts';
@@ -8,7 +8,6 @@ import { MAX_STEPS } from '../lib/parseStep.ts';
 import { stepStatuses } from '../lib/progress.ts';
 import { toSql } from '../lib/sql.ts';
 import { list } from '../lib/tell.ts';
-import { TX_IDS } from '../lib/words.ts';
 import { useLabStore, useNow } from '../store/useLabStore.ts';
 import { Pencil, Plus, Undo2 } from 'lucide-react';
 import { StepActions } from './StepActions.tsx';

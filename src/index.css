@@ -18,10 +18,12 @@
   --t1: light-dark(#1d4ed8, #8ab6ff);
   --t2: light-dark(#8a4b00, #ffc861);
   --t3: light-dark(#0b6e62, #5ed6c1);
+  --t4: light-dark(#a8195f, #ff9dc4);
   /* the same three, brighter, for fills, borders and lines */
   --t1-hue: light-dark(#2f6bff, #6ea3ff);
   --t2-hue: light-dark(#d47f00, #f5b13d);
   --t3-hue: light-dark(#0e9282, #3fc4ad);
+  --t4-hue: light-dark(#dd3f85, #f56fa9);
 
   --bad: light-dark(#b3261a, #ff8a80);
   --good: light-dark(#1b6b36, #62d492);
@@ -52,6 +54,7 @@
 [data-tx="T1"] { --tx: var(--t1); --hue: var(--t1-hue); }
 [data-tx="T2"] { --tx: var(--t2); --hue: var(--t2-hue); }
 [data-tx="T3"] { --tx: var(--t3); --hue: var(--t3-hue); }
+[data-tx="T4"] { --tx: var(--t4); --hue: var(--t4-hue); }
 [data-tx] { --tint: color-mix(in oklab, var(--hue) 13%, var(--surface)); }
 
 /* Big screens with height to spare. The picture gets larger there. */

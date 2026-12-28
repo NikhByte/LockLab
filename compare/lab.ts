@@ -1,11 +1,10 @@
 import pg from 'pg';
 import type { Scenario } from '../src/engine/scenarios.ts';
-import type { Level, Op, Step, TxId } from '../src/engine/types.ts';
+import { TX_IDS, type Level, type Op, type Step, type TxId } from '../src/engine/types.ts';
 import { place, toSql } from '../src/lib/sql.ts';
 
 // Plays one timing on a real PostgreSQL: one connection per person, plus one that only watches who is stuck.
 
-const TX: TxId[] = ['T1', 'T2', 'T3'];
 const LEVEL: Record<Level, string> = {
   READ_UNCOMMITTED: 'READ UNCOMMITTED', READ_COMMITTED: 'READ COMMITTED', REPEATABLE_READ: 'REPEATABLE READ', SERIALIZABLE: 'SERIALIZABLE',
 };
@@ -30,7 +29,7 @@ export class PgLab {
 
   async open(): Promise<void> {
     await this.watcher.connect();
-    for (const _ of TX) {
+    for (const _ of TX_IDS) {
       const client = this.connect();
       await client.connect();
       // notice deadlocks quickly instead of after a second. Needs an admin login, and is only about speed.
@@ -65,7 +64,7 @@ export class PgLab {
     const notes: Record<string, Record<string, number>> = {};
     const waiting = new Map<TxId, Pending>();
     let todo = [...order];
-    const person = (tx: TxId) => this.people[TX.indexOf(tx)]!;
+    const person = (tx: TxId) => this.people[TX_IDS.indexOf(tx)]!;
 
     const isStuck = async (tx: TxId): Promise<boolean> =>
       (await this.watcher.query('SELECT cardinality(pg_blocking_pids($1)) > 0 AS stuck', [person(tx).pid])).rows[0].stuck;

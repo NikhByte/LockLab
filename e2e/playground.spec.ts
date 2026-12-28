@@ -165,12 +165,14 @@ test('going back to the stories and returning keeps both', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'The last admin' })).toBeVisible();
 });
 
-test('three people fit in the picture, from tiny to huge', async ({ page }) => {
+test('four people fit in the picture, from tiny to huge', async ({ page }) => {
   await button(page, /The last seat/).click();
-  await button(page, 'Add a third person').click();
+  await button(page, 'Add a person').click();
+  await button(page, 'Add a person').click();
+  await expect(button(page, 'Add a person')).toHaveCount(0);
   for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [1280, 720], [1440, 900], [2549, 1239]] as const) {
     await page.setViewportSize({ width, height });
-    await expect(picture(page).getByRole('article')).toHaveCount(5);
+    await expect(picture(page).getByRole('article')).toHaveCount(6);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     const boxes = await picture(page).getByRole('article').evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map((r) => [r.left, r.top, r.right, r.bottom]));
     for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) {

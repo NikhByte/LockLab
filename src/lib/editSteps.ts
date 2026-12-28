@@ -1,4 +1,4 @@
-import type { Op, Step, TxId } from '../engine/types.ts';
+import { TX_IDS, type Op, type Step, type TxId } from '../engine/types.ts';
 
 const isEnding = (op: Op) => op.kind === 'COMMIT' || op.kind === 'ROLLBACK';
 const nextId = (steps: Step[]) => Math.max(0, ...steps.map((s) => s.id)) + 1;
@@ -32,6 +32,6 @@ export const sameSteps = (a: Step[], b: Step[]): boolean =>
 // Same work per transaction, even if the transactions are mixed in a different order.
 export function sameLanes(a: Step[], b: Step[]): boolean {
   const lanes = (steps: Step[]) => JSON.stringify(
-    (['T1', 'T2', 'T3'] as const).map((tx) => steps.filter((s) => s.tx === tx).map((s) => s.op)));
+    TX_IDS.map((tx) => steps.filter((s) => s.tx === tx).map((s) => s.op)));
   return lanes(a) === lanes(b);
 }

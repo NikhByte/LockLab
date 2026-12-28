@@ -1,7 +1,7 @@
 import { committedAt, isDead, latestCommitted } from '../engine/mvcc.ts';
 import { waitForEdges } from '../engine/deadlock.ts';
 import type { Scenario } from '../engine/scenarios.ts';
-import type { EngineState, Op, Step, TxId } from '../engine/types.ts';
+import { TX_IDS, type EngineState, type Op, type Step, type TxId } from '../engine/types.ts';
 import { boardOf, castOf, type Actor, type Block, type Cell } from './cast.ts';
 import { list } from './tell.ts';
 
@@ -41,7 +41,7 @@ export function sceneOf(sc: Scenario, steps: Step[], now: EngineState, before: E
   const waits = [...locks.queue.map((l) => ({ tx: l.tx, to: plainKey(l.key) })),
     ...(event?.deadlock && target ? [{ tx: event.tx!, to: target }] : [])];
 
-  const ids = (['T1', 'T2', 'T3'] as const).filter((id) => steps.some((s) => s.tx === id));
+  const ids = TX_IDS.filter((id) => steps.some((s) => s.tx === id));
   const edges = waitForEdges(now);
   const gaveUp = (id: TxId) => steps.some((s) => s.tx === id && s.op.kind === 'ROLLBACK');
 

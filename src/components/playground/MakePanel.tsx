@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp, Copy, Eye, NotebookPen, Minus, Pencil, Play, Plus, Trash2, Undo2, User, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { TX_IDS } from '../../engine/types.ts';
 import { breaksOneAtATime, ruleInWords } from '../../lib/compile.ts';
 import { actionInWords, addAction, addPerson, addThing, moveAction, removeAction, removePerson, removeThing, setAction, setPerson, setThing, thingOptions } from '../../lib/editMine.ts';
 import { LEVELS } from '../../lib/cast.ts';
@@ -12,7 +13,6 @@ import { ActionEditor } from './ActionEditor.tsx';
 import { NumberField, Pick, TextField, ValueField } from './fields.tsx';
 import { ThingIcon } from './ThingIcon.tsx';
 
-const TX = ['T1', 'T2', 'T3'] as const;
 const PARTS: { id: Part; name: string }[] = [
   { id: 'people', name: 'People' }, { id: 'data', name: 'Data' }, { id: 'steps', name: 'Steps' }, { id: 'rule', name: 'Rule' },
 ];
@@ -30,7 +30,7 @@ function People({ mine, change }: PartProps) {
     <div className="grid gap-4">
       <TextField label="Name of this scenario" value={mine.name} max={LIMITS.title} onChange={(name) => change({ ...mine, name })} />
       {mine.people.map((p, i) => (
-        <div key={i} data-tx={TX[i]} className="flex items-end gap-2">
+        <div key={i} data-tx={TX_IDS[i]} className="flex items-end gap-2">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-hue text-surface max-sm:size-11"><User className="size-5" aria-hidden="true" /></span>
           <TextField label={`Person ${i + 1}`} value={p.name} max={LIMITS.name} className="flex-1" onChange={(name) => change(setPerson(mine, i, { name }))} />
           {mine.people.length > 2 && (
@@ -39,7 +39,7 @@ function People({ mine, change }: PartProps) {
         </div>
       ))}
       {mine.people.length < LIMITS.people && (
-        <button type="button" className="btn btn-bare justify-self-start" onClick={() => change(addPerson(mine))}><Plus className="size-5" aria-hidden="true" /> Add a third person</button>
+        <button type="button" className="btn btn-bare justify-self-start" onClick={() => change(addPerson(mine))}><Plus className="size-5" aria-hidden="true" /> Add a person</button>
       )}
       <p className="text-sm text-muted">A person can also be a device, an app or a job that runs at night.</p>
       <div className="-mx-2 flex flex-wrap border-t border-line pt-2 text-muted">
@@ -91,14 +91,14 @@ function Steps({ mine, change, person, setPerson: show, open, setOpen, problems 
     <div className="grid gap-3">
       <div role="group" aria-label="Whose steps" className="flex flex-wrap gap-1.5">
         {mine.people.map((_, i) => (
-          <button key={i} type="button" data-tx={TX[i]} aria-pressed={i === person} onClick={() => { show(i); setOpen(null); }}
+          <button key={i} type="button" data-tx={TX_IDS[i]} aria-pressed={i === person} onClick={() => { show(i); setOpen(null); }}
             className="min-h-10 min-w-0 rounded-lg border-2 border-line px-3 font-semibold text-tx aria-pressed:border-hue aria-pressed:bg-tint max-sm:min-h-11">
             {nameOf(i)}
           </button>
         ))}
       </div>
 
-      <ol ref={steps} data-tx={TX[person]} aria-label={`What ${nameOf(person)} does`} className="grid gap-1.5">
+      <ol ref={steps} data-tx={TX_IDS[person]} aria-label={`What ${nameOf(person)} does`} className="grid gap-1.5">
         {who.actions.map((a, at) => {
           const { main, extra } = actionInWords(mine, a);
           const Icon = a.do === 'change' && a.by < 0 ? Minus : KINDS.find((k) => k.id === a.do)!.icon;

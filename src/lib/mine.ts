@@ -24,7 +24,7 @@ export type Rule =
 
 export type Mine = { id: string; name: string; people: Person[]; things: Thing[]; rule: Rule };
 
-export const LIMITS = { people: 3, things: 5, actions: 6, name: 24, title: 40 };
+export const LIMITS = { people: 4, things: 5, actions: 6, name: 24, title: 40 };
 
 // ---- Reading it back from storage or a link. Neither is trusted. ----
 

@@ -19,7 +19,7 @@ test('templates are complete, a blank one says what is missing', () => {
 
 test.each<[string, (m: Record<string, any>) => void]>([
   ['no people', (m) => { m.people = []; }],
-  ['too many people', (m) => { m.people = Array(4).fill(m.people[0]); }],
+  ['too many people', (m) => { m.people = Array(5).fill(m.people[0]); }],
   ['too much data', (m) => { m.things = Array.from({ length: 6 }, (_, i) => ({ ...m.things[0], id: `d${i}` })); }],
   ['too many steps', (m) => { m.people[0].actions = Array(LIMITS.actions + 1).fill(m.people[0].actions[0]); }],
   ['the same data twice', (m) => { m.things[1].id = 'seats'; }],

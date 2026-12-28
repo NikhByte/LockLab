@@ -1,5 +1,5 @@
 import type { Scenario } from '../engine/scenarios.ts';
-import type { Level, Step } from '../engine/types.ts';
+import { TX_IDS, type Level, type Step } from '../engine/types.ts';
 import { castOf, LEVELS } from './cast.ts';
 import { toSql } from './sql.ts';
 import { list } from './tell.ts';
@@ -7,7 +7,7 @@ import { list } from './tell.ts';
 // The same scenario as statements for a real database, one window per person, in the order on screen.
 export function sqlScript(sc: Scenario, steps: Step[], level: Level): string {
   const { actors, goal } = castOf(sc);
-  const people = (['T1', 'T2', 'T3'] as const).filter((tx) => steps.some((s) => s.tx === tx)).map((tx) => actors[tx].name);
+  const people = TX_IDS.filter((tx) => steps.some((s) => s.tx === tx)).map((tx) => actors[tx].name);
   const term = LEVELS.find((l) => l.id === level)!.term.toUpperCase();
 
   const setup = Object.entries(sc.rows).flatMap(([key, value]) => {

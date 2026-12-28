@@ -39,6 +39,12 @@ const three = (name: (n: number) => string, icon: LucideIcon): Record<TxId, Acto
   T1: { name: name(1), the: name(1), icon },
   T2: { name: name(2), the: name(2), icon },
   T3: { name: name(3), the: name(3), icon },
+  T4: { name: name(4), the: name(4), icon },
+});
+// The stories have two people. More can join in the editor, under these names.
+const extras = (who: string, icon: LucideIcon) => ({
+  T3: { name: `Third ${who}`, the: `the third ${who}`, icon },
+  T4: { name: `Fourth ${who}`, the: `the fourth ${who}`, icon },
 });
 const saw = (value: number) => `Saw ${rupees(value)}`;
 
@@ -69,7 +75,7 @@ const CASTS: Record<string, Cast> = {
     actors: {
       T1: { name: 'Payment', the: 'the payment', icon: CreditCard },
       T2: { name: 'Shop', the: 'the shop', icon: Store },
-      T3: { name: 'Third person', the: 'the third person', icon: Store },
+      ...extras('person', Store),
     },
     blocks: [
       { id: 'wallet', title: 'Wallet', icon: Wallet, cells: [
@@ -93,7 +99,7 @@ const CASTS: Record<string, Cast> = {
     actors: {
       T1: { name: 'Checkout', the: 'the checkout', icon: ShoppingCart },
       T2: { name: 'Shop owner', the: 'the shop owner', icon: Store },
-      T3: { name: 'Third person', the: 'the third person', icon: Store },
+      ...extras('person', Store),
     },
     blocks: [
       { id: 'price', title: 'Price tag', icon: Tag, cells: [
@@ -116,7 +122,7 @@ const CASTS: Record<string, Cast> = {
     actors: {
       T1: { name: 'Report', the: 'the report', icon: ClipboardList },
       T2: { name: 'Customer', the: 'the customer', icon: PackagePlus },
-      T3: { name: 'Third person', the: 'the third person', icon: Store },
+      ...extras('person', Store),
     },
     blocks: [
       { id: 'orders:', title: 'Orders', icon: ShoppingCart, cells: [1, 2, 3, 4].map((n) => ({
@@ -140,7 +146,7 @@ const CASTS: Record<string, Cast> = {
     actors: {
       T1: { name: 'Alice', the: 'Alice', icon: Stethoscope },
       T2: { name: 'Bob', the: 'Bob', icon: Stethoscope },
-      T3: { name: 'Third doctor', the: 'the third doctor', icon: Stethoscope },
+      ...extras('doctor', Stethoscope),
     },
     blocks: [
       { id: 'doctors:', title: 'On call tonight', icon: ClipboardList, cells: ['Alice', 'Bob'].map((name) => ({

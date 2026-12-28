@@ -1,5 +1,5 @@
 import { Check, CircleX, Eye, ListChecks, Lock, Minus, Pencil, Play, Plus, type LucideIcon } from 'lucide-react';
-import type { Op } from '../engine/types.ts';
+import { TX_IDS, type Op } from '../engine/types.ts';
 import { castOf } from '../lib/cast.ts';
 import { stepStatuses, type StepStatus } from '../lib/progress.ts';
 import { useLabStore, useNow } from '../store/useLabStore.ts';
@@ -36,7 +36,7 @@ export function Track() {
   const statuses = stepStatuses(now, steps);
   const currentId = now.events.at(-1)?.stepId;
   const { actors } = castOf(scenario);
-  const lanes = (['T1', 'T2', 'T3'] as const).filter((id) => steps.some((s) => s.tx === id));
+  const lanes = TX_IDS.filter((id) => steps.some((s) => s.tx === id));
   const momentOf = (stepId: number) => history.findLastIndex((h) => h.events.at(-1)?.stepId === stepId);
 
   return (

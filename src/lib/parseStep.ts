@@ -1,4 +1,4 @@
-import type { Op, Step } from '../engine/types.ts';
+import { TX_IDS, type Op, type Step, type TxId } from '../engine/types.ts';
 
 // Steps can come from the edit form or from a link somebody pasted. Neither is trusted:
 // build a clean copy from known fields, or return null.
@@ -19,6 +19,8 @@ function parseGuard(x: unknown): { onlyIf?: { note: string; atLeast: number } } 
   if (x === undefined) return {};
   return isObject(x) && isName(x.note) && isNumber(x.atLeast) ? { onlyIf: { note: x.note, atLeast: x.atLeast } } : null;
 }
+
+const isTx = (x: unknown): x is TxId => (TX_IDS as readonly unknown[]).includes(x);
 
 export function parseOp(x: unknown): Op | null {
   if (!isObject(x)) return null;
@@ -61,7 +63,7 @@ export function parseSteps(x: unknown): Step[] | null {
   for (const raw of x) {
     const op = isObject(raw) ? parseOp(raw.op) : null;
     const tx = isObject(raw) ? raw.tx : null;
-    if (!op || (tx !== 'T1' && tx !== 'T2' && tx !== 'T3')) return null;
+    if (!op || !isTx(tx)) return null;
     steps.push({ id: steps.length + 1, tx, op });
   }
   return steps;

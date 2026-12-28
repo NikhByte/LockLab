@@ -1,4 +1,4 @@
-import type { AnomalyName, TxId } from '../engine/types.ts';
+import type { AnomalyName } from '../engine/types.ts';
 
 // Database words, for the part of the screen that shows the real SQL.
 export const TERMS: Record<AnomalyName, string> = {
@@ -9,5 +9,3 @@ export const TERMS: Record<AnomalyName, string> = {
   WRITE_SKEW: 'Write skew',
   DEADLOCK: 'Deadlock',
 };
-
-export const TX_IDS: TxId[] = ['T1', 'T2', 'T3'];

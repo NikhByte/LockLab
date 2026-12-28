@@ -41,12 +41,14 @@ const made = templates.map((t) => compile({ id: t.id, ...t.make }));
 // Three people at once, and scenarios nobody would think of: random clicking in the maker.
 const seat = templates[0]!.make;
 const crowd = compile({ id: 'crowd', ...seat, people: [...seat.people, { ...seat.people[0]!, name: 'Zoya' }] });
+const full = compile({ id: 'full', ...seat, people: [...seat.people, { ...seat.people[0]!, name: 'Zoya' }, { ...seat.people[0]!, name: 'Arjun' }] });
 const random = Array.from({ length: 200 }, (_, seed) => ({ seed, mine: clickAround(templates[seed % 6]!.make, seed + 1, 3 + (seed % 20)) }))
   .filter(({ mine }) => problemsIn(mine).length === 0)
   .map(({ seed, mine }) => ({ name: `Random ${seed}`, sc: compile(mine) }));
 
 const cases: Case[] = LEVEL_ORDER.flatMap((level) => [
   { name: 'The last seat, three people', sc: crowd, steps: crowd.steps, level },
+  { name: 'The last seat, four people', sc: full, steps: full.steps, level },
   ...random.map(({ name, sc }) => ({ name, sc, steps: sc.steps, level, limit: 60 })),
   ...scenarios.flatMap((sc) => [{ name: sc.title, sc, steps: sc.steps, level }, { name: `${sc.title}, smarter`, sc, steps: rewrites[sc.id]!.solution, level }]),
   ...made.flatMap((sc) => {

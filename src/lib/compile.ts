@@ -6,13 +6,12 @@ import { committedRows } from '../engine/mvcc.ts';
 import { tryOrders } from '../engine/orders.ts';
 import { createState, runToEnd } from '../engine/scheduler.ts';
 import type { Scenario } from '../engine/scenarios.ts';
-import type { Op, Step, TxId } from '../engine/types.ts';
+import { TX_IDS, type Op, type Step } from '../engine/types.ts';
 import { giveCast, rupees, type Cast, type Cell } from './cast.ts';
 import type { Action, Mine, Rule, Thing, Unit, When } from './mine.ts';
 
 // Turns a scenario somebody made into one the engine can run and the picture can show.
 
-const TX: TxId[] = ['T1', 'T2', 'T3'];
 
 export const showAs = (unit: Unit) => (n: number): string =>
   (unit === 'money' ? rupees(n) : unit === 'yesno' ? (n >= 1 ? 'Yes' : 'No') : n.toLocaleString('en-IN'));
@@ -60,7 +59,7 @@ export function lanesOf(mine: Mine): Step[][] {
     { kind: 'BEGIN' } as const,
     ...p.actions.map((a) => toOp(a, (thing) => keys.get(thing)!)),
     { kind: p.ends === 'finish' ? 'COMMIT' : 'ROLLBACK' } as const,
-  ].map((op): Step => ({ id: ++id, tx: TX[i]!, op })));
+  ].map((op): Step => ({ id: ++id, tx: TX_IDS[i]!, op })));
 }
 
 // One step each, in turn. That's where people get in each other's way the most.
@@ -129,7 +128,7 @@ function castFor(mine: Mine, key: (id: string) => string): Cast {
     return { name, the: name, icon: User };
   };
   return {
-    actors: { T1: person(0), T2: person(1), T3: person(2) },
+    actors: { T1: person(0), T2: person(1), T3: person(2), T4: person(3) },
     // one or two things get a card each, more share one
     blocks: cells.length <= 2
       ? cells.map((c) => ({ id: c.key, title: c.label, icon: c.icon, cells: [c] }))
@@ -191,6 +190,6 @@ const everyOrder = <T>(xs: T[]): T[][] => (xs.length === 0 ? [[]] : xs.flatMap((
 
 // If the rule breaks even when people politely go one at a time, no protection can help: the steps or the rule are off.
 export function breaksOneAtATime(sc: Scenario): boolean {
-  const lanes = TX.map((tx) => sc.steps.filter((s) => s.tx === tx)).filter((l) => l.length > 0);
+  const lanes = TX_IDS.map((tx) => sc.steps.filter((s) => s.tx === tx)).filter((l) => l.length > 0);
   return everyOrder(lanes).some((order) => !sc.invariant.check(committedRows(runToEnd(createState(sc.rows, order.flat(), 'SERIALIZABLE')))));
 }
