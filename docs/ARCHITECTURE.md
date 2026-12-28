@@ -120,6 +120,7 @@ Not possible yet: counting a list, as in the surprise order story.
 - 2,000 random schedules at `SERIALIZABLE`. Each result must equal some one-at-a-time order, which is the definition of serializable.
 - 2,000 random schedules at `REPEATABLE READ`. None may show a dirty read, non-repeatable read, phantom or lost update.
 - Random clicking in the maker: whatever comes out must still save, draw, read as sentences and export.
+- Every timing played on a real PostgreSQL too, see [the comparison](POSTGRES.md). Run by hand, because it needs a database.
 - Browser tests on desktop and phone sizes, including one that builds a movie booking from nothing.
 
 ## Share links

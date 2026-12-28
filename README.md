@@ -72,19 +72,22 @@ Keys: left and right arrows step, space plays.
 
 This table is checked by the tests. LockLab does not retry a transaction that was rolled back. A real app would run it again.
 
-## Where it differs from PostgreSQL
+## Is it like a real database?
 
-- LockLab's `READ UNCOMMITTED` shows dirty reads. PostgreSQL treats that level as `READ COMMITTED`.
-- LockLab's `SERIALIZABLE` uses locks and waiting. PostgreSQL uses serializable snapshot isolation, so it reports a serialization failure where LockLab shows a deadlock.
-- LockLab rolls back the youngest transaction in a deadlock. PostgreSQL does not promise which one it picks.
+Yes, and it's checked. `npm run compare` plays every timing of every scenario on a real PostgreSQL as well, with one connection per person. With `READ COMMITTED` and `REPEATABLE READ`, exactly the same timings go wrong. [The full results](docs/POSTGRES.md) cover 25,060 timings.
 
-These points come from the PostgreSQL documentation. A side-by-side run against a real server is still on the [plan](docs/PLAN.md).
+Three things are different:
+
+- `READ UNCOMMITTED` shows dirty reads here. PostgreSQL uses `READ COMMITTED` instead.
+- `SERIALIZABLE` makes people wait here. PostgreSQL cancels someone more often, so your app has to try again.
+- In a deadlock, LockLab cancels the youngest transaction. PostgreSQL cancels whoever notices first.
 
 ## Tests
 
 ```bash
 npm test
 npm run test:e2e
+npm run compare   # needs a PostgreSQL, see docs/POSTGRES.md
 ```
 
 The browser tests use the Chrome installed on your machine.

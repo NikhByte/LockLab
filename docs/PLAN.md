@@ -163,7 +163,7 @@ Done when someone can test the last seat in a cinema without reading anything fi
 
 ### Later
 
-- [ ] Compare results with a real PostgreSQL and write them up
+- [x] Compare results with a real PostgreSQL and [write them up](POSTGRES.md)
 - [ ] Deploy and record a short demo
 - [ ] MySQL comparison mode
 
