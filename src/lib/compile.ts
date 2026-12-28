@@ -161,7 +161,7 @@ const ICONS: [RegExp, LucideIcon][] = [
 export const iconFor = (t: Thing): LucideIcon =>
   ICONS.find(([word]) => word.test(t.name))?.[1] ?? (t.unit === 'money' ? Wallet : t.unit === 'yesno' ? CircleCheck : t.unit === 'list' ? ClipboardList : Package);
 
-const showEntry = (each: Each) => (n: number): string => (each === 'nothing' ? 'There' : showAs(each)(n));
+const showEntry = (each: Each) => (n: number): string => (each === 'nothing' ? 'Added' : showAs(each)(n));
 
 // A list shows the entries it has and the ones somebody is going to add.
 function listBlocks(mine: Mine, key: (id: string) => string): Block[] {
