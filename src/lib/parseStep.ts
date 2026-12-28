@@ -1,4 +1,4 @@
-import { TX_IDS, type Op, type Step, type TxId } from '../engine/types.ts';
+import { TX_IDS, type Check, type Op, type Step, type TxId } from '../engine/types.ts';
 
 // Steps can come from the edit form or from a link somebody pasted. Neither is trusted:
 // build a clean copy from known fields, or return null.
@@ -15,9 +15,11 @@ export const isNumber = (x: unknown): x is number =>
   typeof x === 'number' && Number.isInteger(x) && Math.abs(x) <= LIMIT;
 
 // The app's own check around a change. undefined = always run, null = there is one but it's broken.
-function parseGuard(x: unknown): { onlyIf?: { note: string; atLeast: number } } | null {
+function parseGuard(x: unknown): { onlyIf?: Check } | null {
   if (x === undefined) return {};
-  return isObject(x) && isName(x.note) && isNumber(x.atLeast) ? { onlyIf: { note: x.note, atLeast: x.atLeast } } : null;
+  if (!isObject(x) || !isName(x.note)) return null;
+  if (isNumber(x.atLeast) && x.atMost === undefined) return { onlyIf: { note: x.note, atLeast: x.atLeast } };
+  return isNumber(x.atMost) && x.atLeast === undefined ? { onlyIf: { note: x.note, atMost: x.atMost } } : null;
 }
 
 const isTx = (x: unknown): x is TxId => (TX_IDS as readonly unknown[]).includes(x);

@@ -3,6 +3,14 @@ export type TxId = (typeof TX_IDS)[number];
 export type Level =
   | 'READ_UNCOMMITTED' | 'READ_COMMITTED' | 'REPEATABLE_READ' | 'SERIALIZABLE';
 
+// The app's own check on something it saved earlier.
+export type Check = { note: string } & ({ atLeast: number; atMost?: undefined } | { atMost: number; atLeast?: undefined });
+
+export const passes = (check: Check, notes: Record<string, number>): boolean => {
+  const value = notes[check.note] ?? 0;
+  return check.atMost === undefined ? value >= check.atLeast : value <= check.atMost;
+};
+
 export type Op =
   | { kind: 'BEGIN' }
   | { kind: 'READ'; key: string; as: string }
@@ -10,9 +18,9 @@ export type Op =
   | { kind: 'RANGE_READ'; prefix: string; min: number; as: string }
   | { kind: 'WRITE'; key: string;
       value: number | { note: string; plus: number };
-      onlyIf?: { note: string; atLeast: number } }
+      onlyIf?: Check }
   | { kind: 'INCREMENT'; key: string; by: number; min?: number; as?: string;
-      onlyIf?: { note: string; atLeast: number } }
+      onlyIf?: Check }
   | { kind: 'COMMIT' }
   | { kind: 'ROLLBACK' };
 

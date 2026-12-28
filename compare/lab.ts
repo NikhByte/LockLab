@@ -1,6 +1,6 @@
 import pg from 'pg';
 import type { Scenario } from '../src/engine/scenarios.ts';
-import { TX_IDS, type Level, type Op, type Step, type TxId } from '../src/engine/types.ts';
+import { passes, TX_IDS, type Level, type Op, type Step, type TxId } from '../src/engine/types.ts';
 import { place, toSql } from '../src/lib/sql.ts';
 
 // Plays one timing on a real PostgreSQL: one connection per person, plus one that only watches who is stuck.
@@ -112,7 +112,7 @@ export class PgLab {
       }
       todo = todo.filter((s) => s !== next);
       const { tx, op } = next, seen = notes[tx] ?? {};
-      if ('onlyIf' in op && op.onlyIf && (seen[op.onlyIf.note] ?? 0) < op.onlyIf.atLeast) continue;   // the app's own check said no
+      if ('onlyIf' in op && op.onlyIf && !passes(op.onlyIf, seen)) continue;   // the app's own check said no
 
       // a write based on something seen earlier uses that number, however old it is by now
       const ready: Op = op.kind === 'WRITE' && typeof op.value !== 'number' ? { ...op, value: (seen[op.value.note] ?? 0) + op.value.plus } : op;

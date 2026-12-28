@@ -43,7 +43,15 @@ export function StepForm({ step, rowNames, groups, savedNames, onSave, onCancel 
         {names(form.guardNote).map((n) => <option key={n} value={n}>only if {n} is</option>)}
       </select>
     </Field>
-    {form.guardNote && <Field label="At least">{number('atLeast')}</Field>}
+    {form.guardNote && <>
+      <Field label="Compared">
+        <select className="field" value={form.bound} onChange={(e) => set({ bound: e.target.value as OpForm['bound'] })}>
+          <option value="atLeast">at least</option>
+          <option value="atMost">at most</option>
+        </select>
+      </Field>
+      <Field label="This much">{number('atLeast')}</Field>
+    </>}
   </>;
 
   const submit = (e: React.FormEvent) => {

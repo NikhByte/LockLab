@@ -1,5 +1,5 @@
 import type { Scenario } from '../engine/scenarios.ts';
-import type { Op } from '../engine/types.ts';
+import type { Check, Op } from '../engine/types.ts';
 
 // The engine works on named numbers. This turns its steps into SQL you'd recognise.
 export type SqlLine = {
@@ -20,7 +20,7 @@ export function place(sc: Scenario, key: string) {
   return { table: 'rows', column: 'value', idColumn: 'name', id: literal(key) };
 }
 
-const guard = (check?: { note: string; atLeast: number }) => (check && { guard: `if (${check.note} >= ${check.atLeast})` });
+const guard = (check?: Check) => (check && { guard: `if (${check.note} ${check.atMost === undefined ? `>= ${check.atLeast}` : `<= ${check.atMost}`})` });
 const signed = (n: number) => (n === 0 ? '' : n < 0 ? ` - ${-n}` : ` + ${n}`);
 
 export function toSql(op: Op, sc: Scenario): SqlLine {

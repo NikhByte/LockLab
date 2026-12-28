@@ -1,4 +1,4 @@
-import type { AnomalyName, EngineState, LabEvent, Level, Lock, Op, ReadRecord, Step, Tx, TxId, Version } from './types.ts';
+import { passes, type AnomalyName, type EngineState, type LabEvent, type Level, type Lock, type Op, type ReadRecord, type Step, type Tx, type TxId, type Version } from './types.ts';
 import { committedAt, isDead, latestCommitted, visibleVersion } from './mvcc.ts';
 import { acquire, blockers, covers, releaseAll } from './locks.ts';
 import { findCycle, waitForEdges } from './deadlock.ts';
@@ -73,7 +73,7 @@ function advance(s: EngineState): EngineState {
   }
 
   // 3. app-side "if" check: runs in your code, so it happens before the DB is even asked
-  if ((op.kind === 'WRITE' || op.kind === 'INCREMENT') && op.onlyIf && (tx.notes[op.onlyIf.note] ?? 0) < op.onlyIf.atLeast) {
+  if ((op.kind === 'WRITE' || op.kind === 'INCREMENT') && op.onlyIf && !passes(op.onlyIf, tx.notes)) {
     finish();
     return say(tx.id, 'SKIPPED', `${tx.id} skips the write to ${op.key}: its check on "${op.onlyIf.note}" failed.`);
   }

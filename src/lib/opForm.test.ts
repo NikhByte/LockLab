@@ -36,3 +36,8 @@ test('an add or take can depend on an earlier check too', () => {
   expect(formToOp(opToForm(op))).toEqual({ op });
   expect(formToOp({ ...opToForm(op), atLeast: 'some' }).problem?.fields).toEqual(['atLeast']);
 });
+
+test('a check can also look at an upper limit', () => {
+  const op: Op = { kind: 'WRITE', key: 'bookings:3', value: 1, onlyIf: { note: 'count', atMost: 2 } };
+  expect(formToOp(opToForm(op))).toEqual({ op });
+});

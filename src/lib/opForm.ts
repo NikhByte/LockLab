@@ -26,12 +26,13 @@ export type OpForm = {
   valueFrom: string;   // '' = a plain number, otherwise the saved name to start from
   value: string;       // the number itself, or what to add to the saved one
   guardNote: string;   // '' = always run
-  atLeast: string;
+  bound: 'atLeast' | 'atMost';
+  atLeast: string;     // the number itself, whichever way it is compared
 };
 
 export function opToForm(op: Op): OpForm {
   const form: OpForm = {
-    kind: op.kind, key: '', prefix: '', as: '', min: '', by: '', valueFrom: '', value: '0', guardNote: '', atLeast: '1',
+    kind: op.kind, key: '', prefix: '', as: '', min: '', by: '', valueFrom: '', value: '0', guardNote: '', bound: 'atLeast', atLeast: '1',
   };
   if ('key' in op) form.key = op.key;
   if ('as' in op) form.as = op.as ?? '';
@@ -42,7 +43,7 @@ export function opToForm(op: Op): OpForm {
     form.valueFrom = typeof op.value === 'number' ? '' : op.value.note;
     form.value = String(typeof op.value === 'number' ? op.value : op.value.plus);
   }
-  if ('onlyIf' in op && op.onlyIf) { form.guardNote = op.onlyIf.note; form.atLeast = String(op.onlyIf.atLeast); }
+  if ('onlyIf' in op && op.onlyIf) { form.guardNote = op.onlyIf.note; form.bound = op.onlyIf.atMost === undefined ? 'atLeast' : 'atMost'; form.atLeast = String(op.onlyIf.atMost ?? op.onlyIf.atLeast); }
   return form;
 }
 
@@ -50,7 +51,7 @@ const num = (text: string) => (text.trim() === '' ? NaN : Number(text));
 
 function build(f: OpForm): unknown {
   const as = f.as.trim(), key = f.key.trim();
-  const guard = f.guardNote && { onlyIf: { note: f.guardNote, atLeast: num(f.atLeast) } };
+  const guard = f.guardNote && { onlyIf: { note: f.guardNote, [f.bound]: num(f.atLeast) } };
   switch (f.kind) {
     case 'READ': case 'READ_FOR_UPDATE': return { kind: f.kind, key, as };
     case 'RANGE_READ': return { kind: f.kind, prefix: f.prefix.trim(), min: num(f.min), as };
