@@ -24,7 +24,8 @@ export const addThing = (m: Mine): Mine => (m.things.length >= LIMITS.things ? m
 export function setThing(m: Mine, id: string, change: Partial<Thing>): Mine {
   return { ...m, things: m.things.map((t) => {
     if (t.id !== id) return t;
-    const next = { ...t, ...change };
+    const { list, ...next } = { ...t, ...change };
+    if (next.unit === 'list') return { ...next, start: 0, list: list ?? { each: 'nothing', entries: [] } };
     return next.unit === 'yesno' ? { ...next, start: next.start >= 1 ? 1 : 0 } : next;
   }) };
 }
@@ -37,7 +38,7 @@ export function removeThing(m: Mine, id: string): Mine {
     ...p,
     actions: p.actions
       .filter((a) => a.thing !== id && !(a.do === 'copy' && a.from === id))
-      .map((a): Action => { if (a.do === 'look' || a.when?.thing !== id) return a; const { when: _, ...rest } = a; return rest; }),
+      .map((a): Action => { if (a.do === 'look' || a.do === 'count' || a.when?.thing !== id) return a; const { when: _, ...rest } = a; return rest; }),
   }));
   const first = things[0]!.id;
   const rule: Rule = m.rule.kind === 'total' ? { ...m.rule, things: m.rule.things.filter((t) => t !== id) }
@@ -56,7 +57,7 @@ export const moveAction = (m: Mine, person: number, at: number, by: -1 | 1): Min
   withActions(m, person, (list) => (list[at + by] ? list.with(at, list[at + by]!).with(at + by, list[at]!) : list));
 
 export const seenBefore = (p: Person, at: number): string[] =>
-  [...new Set(p.actions.slice(0, at).flatMap((a) => (a.do === 'look' ? [a.thing] : [])))];
+  [...new Set(p.actions.slice(0, at).flatMap((a) => (a.do === 'look' || a.do === 'count' ? [a.thing] : [])))];
 export const checkedBefore = (p: Person, at: number): string[] =>
   [...new Set(p.actions.slice(0, at).flatMap((a) => (a.do === 'change' && a.how === 'direct' && a.atLeast !== undefined ? [a.thing] : [])))];
 
@@ -65,12 +66,16 @@ export function freshAction(m: Mine, person: number, kind: Action['do'], at: num
   const seen = seenBefore(m.people[person]!, at);
   const unit = (id: string) => m.things.find((t) => t.id === id)!.unit;
   const first = m.things[0]!.id;
-  const countable = seen.find((id) => unit(id) !== 'yesno') ?? m.things.find((t) => t.unit !== 'yesno')?.id ?? first;
+  const plain = m.things.filter((t) => t.unit !== 'list').map((t) => t.id), aList = m.things.find((t) => t.unit === 'list')?.id ?? first;
+  const isAmount = (id: string) => unit(id) === 'number' || unit(id) === 'money';
+  const countable = seen.find(isAmount) ?? plain.find(isAmount) ?? first;
   switch (kind) {
-    case 'look': return { do: 'look', thing: m.things.find((t) => !seen.includes(t.id))?.id ?? first, lock: false };
+    case 'look': return { do: 'look', thing: plain.find((id) => !seen.includes(id)) ?? plain[0] ?? first, lock: false };
     case 'change': return { do: 'change', thing: countable, by: -1, how: seen.includes(countable) ? 'seen' : 'direct' };
-    case 'set': return { do: 'set', thing: first, to: 0 };
-    case 'copy': return { do: 'copy', from: seen[0] ?? first, thing: m.things.find((t) => t.id !== (seen[0] ?? first))?.id ?? first };
+    case 'set': return { do: 'set', thing: plain[0] ?? first, to: 0 };
+    case 'copy': return { do: 'copy', from: seen[0] ?? first, thing: plain.find((id) => id !== (seen[0] ?? first)) ?? plain[0] ?? first };
+    case 'count': return { do: 'count', thing: aList, lock: false };
+    case 'add': return { do: 'add', thing: aList, value: m.things.find((t) => t.id === aList)!.list?.entries.at(-1) ?? 1 };
   }
 }
 
@@ -85,7 +90,9 @@ export function whenInWords(m: Mine, w: When | undefined): string {
   if (!w) return '';
   const t = m.things.find((x) => x.id === w.thing)!, name = t.name.trim() || 'it';
   if (w.kind === 'worked') return `if there was enough ${name}`;
-  return t.unit === 'yesno' ? `if ${name} was Yes` : `if ${name} was at least ${amount(t, w.atLeast)}`;
+  const [how, n] = w.atMost === undefined ? ['at least', w.atLeast] : ['at most', w.atMost];
+  if (t.unit === 'list') return `if ${name} had ${how} ${n}`;
+  return t.unit === 'yesno' ? `if ${name} was ${w.atMost === undefined ? 'Yes' : 'No'}` : `if ${name} was ${how} ${amount(t, n)}`;
 }
 
 const amount = (t: Thing, n: number) => (t.unit === 'yesno' ? (n >= 1 ? 'Yes' : 'No') : `${t.unit === 'money' ? '₹' : ''}${n.toLocaleString('en-IN')}`);
@@ -95,7 +102,13 @@ export function actionInWords(m: Mine, a: Action): { main: string; extra: string
   const name = (id: string) => of(id).name.trim() || `Data ${m.things.findIndex((t) => t.id === id) + 1}`;
   const t = of(a.thing);
   if (a.do === 'look') return { main: `Look at ${name(a.thing)}`, extra: a.lock ? 'and lock it until the end' : '' };
+  const each = t.list?.each ?? 'nothing';
+  if (a.do === 'count') {
+    const min = a.atLeast === undefined ? '' : `only entries of ${amount({ ...t, unit: each === 'money' ? 'money' : 'number' }, a.atLeast)} or more`;
+    return { main: `Count ${name(a.thing)}`, extra: [min, a.lock && 'with the key, until the end'].filter(Boolean).join(', ') };
+  }
   const when = whenInWords(m, a.when);
+  if (a.do === 'add') return { main: each === 'nothing' ? `Add an entry to ${name(a.thing)}` : `Add ${amount({ ...t, unit: each }, a.value)} to ${name(a.thing)}`, extra: when };
   if (a.do === 'set') return { main: `Set ${name(a.thing)} to ${amount(t, a.to)}`, extra: when };
   if (a.do === 'copy') return { main: `Write ${name(a.from)} into ${name(a.thing)}`, extra: when };
   const how = a.how === 'seen' ? 'using the number seen' : a.atLeast !== undefined ? `in one go, if there is at least ${amount(t, a.atLeast)}` : 'in one go';

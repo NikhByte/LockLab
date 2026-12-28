@@ -19,13 +19,14 @@ export type Cell = {
   does?: (value: number) => string;     // '[ATM 1] ...'
   wants?: string;                       // '[Alice] wants to ...'
   skips?: string;                       // '[ATM 1] ...', when its own check says no
+  isKey?: boolean;                      // not data, but the key to a list. Only shown when somebody uses it
 };
 export type Block = { id: string; title: string; icon: LucideIcon; cells: Cell[] };
 
 export type Cast = {
   actors: Record<TxId, Actor>;
   blocks: Block[];
-  counts?: (n: number) => string;       // '[The report] ...'
+  counts?: (n: number, prefix: string, min: number) => string;   // '[The report] ...'
   notes: Record<string, (value: number) => string>;   // what an actor keeps in mind
   gaveUp?: string;
   goal: string;
@@ -192,14 +193,15 @@ const keysOf = (op: Op): string[] => ('key' in op ? [op.key] : []);
 
 // Rows that only exist because somebody edited the steps still need a place on the board.
 export function boardOf(sc: Scenario, steps: Step[]): Block[] {
-  const { blocks } = castOf(sc);
+  const used = new Set(steps.flatMap((s) => keysOf(s.op)));
+  const blocks = castOf(sc).blocks.map((b) => (b.cells.some((c) => c.isKey && !used.has(c.key)) ? { ...b, cells: b.cells.filter((c) => !c.isKey || used.has(c.key)) } : b));
   const known = new Set(blocks.flatMap((b) => b.cells.map((c) => c.key)));
-  const extra = [...new Set(steps.flatMap((s) => keysOf(s.op)))].filter((k) => !known.has(k));
+  const extra = [...used].filter((k) => !known.has(k));
   if (extra.length === 0) return blocks;
   const homeless = extra.filter((k) => !blocks.some((b) => b.id.endsWith(':') && k.startsWith(b.id)));
   const plain = (key: string): Cell => ({ key, label: key.split(':').at(-1)!, the: `"${key}"`, show: String, empty: 'Nothing' });
   const filled = blocks.map((b) => (b.id.endsWith(':')
-    ? { ...b, cells: [...b.cells, ...extra.filter((k) => k.startsWith(b.id)).map((k) => ({ ...plain(k), show: b.cells[0]!.show }))] } : b));
+    ? { ...b, cells: [...b.cells, ...extra.filter((k) => k.startsWith(b.id)).map((k) => ({ ...plain(k), show: b.cells.find((c) => !c.isKey)?.show ?? String }))] } : b));
   return homeless.length === 0 ? filled : [...filled, { id: 'extra', title: 'Your own data', icon: ClipboardList, cells: homeless.map(plain) }];
 }
 

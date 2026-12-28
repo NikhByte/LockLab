@@ -2,18 +2,26 @@ import { isNumber } from './parseStep.ts';
 
 // A scenario somebody made themselves, as plain data. This is what gets saved and shared.
 
-export type Unit = 'number' | 'money' | 'yesno';
-export type Thing = { id: string; name: string; unit: Unit; start: number };   // yes/no is 1 or 0
+export type Unit = 'number' | 'money' | 'yesno' | 'list';
+export type Each = 'nothing' | 'number' | 'money';          // what every entry of a list has with it
+export type Thing = {
+  id: string; name: string; unit: Unit;
+  start: number;                                            // yes/no is 1 or 0, a list has none
+  list?: { each: Each; entries: number[] };                 // only when unit is 'list'
+};
 
 export type When =
-  | { kind: 'saw'; thing: string; atLeast: number }   // what they saw earlier was at least this
+  | { kind: 'saw'; thing: string; atLeast: number; atMost?: undefined }   // what they saw or counted earlier
+  | { kind: 'saw'; thing: string; atMost: number; atLeast?: undefined }
   | { kind: 'worked'; thing: string };                // their earlier 'only if there is enough' went through
 
 export type Action =
   | { do: 'look'; thing: string; lock: boolean }
   | { do: 'change'; thing: string; by: number; how: 'seen' | 'direct'; atLeast?: number; when?: When }
   | { do: 'set'; thing: string; to: number; when?: When }
-  | { do: 'copy'; from: string; thing: string; when?: When };
+  | { do: 'copy'; from: string; thing: string; when?: When }
+  | { do: 'count'; thing: string; atLeast?: number; lock: boolean }      // only lists
+  | { do: 'add'; thing: string; value: number; when?: When };           // only lists
 
 export type Person = { name: string; actions: Action[]; ends: 'finish' | 'give-up' };
 
@@ -24,7 +32,7 @@ export type Rule =
 
 export type Mine = { id: string; name: string; people: Person[]; things: Thing[]; rule: Rule };
 
-export const LIMITS = { people: 4, things: 5, actions: 6, name: 24, title: 40 };
+export const LIMITS = { people: 4, things: 5, actions: 6, entries: 4, name: 24, title: 40 };
 
 // ---- Reading it back from storage or a link. Neither is trusted. ----
 
@@ -42,7 +50,13 @@ function all<T>(x: unknown, min: number, max: number, read: (raw: unknown) => T 
 
 function parseThing(x: unknown): Thing | null {
   if (!isObject(x) || !isId(x.id) || !isText(x.name, LIMITS.name) || !isNumber(x.start)) return null;
-  if (!oneOf(x.unit, ['number', 'money', 'yesno'] as const)) return null;
+  if (!oneOf(x.unit, ['number', 'money', 'yesno', 'list'] as const)) return null;
+  if (x.unit === 'list') {
+    const each = isObject(x.list) ? x.list.each : null;
+    const entries = isObject(x.list) ? all(x.list.entries, 0, LIMITS.entries, (n) => (isNumber(n) && n >= 0 ? n : null)) : null;
+    return entries && oneOf(each, ['nothing', 'number', 'money'] as const) && x.start === 0
+      ? { id: x.id, name: x.name, unit: 'list', start: 0, list: { each, entries } } : null;
+  }
   if (x.unit === 'yesno' && x.start !== 0 && x.start !== 1) return null;
   return { id: x.id, name: x.name, unit: x.unit, start: x.start };
 }
@@ -57,15 +71,21 @@ export function parseMine(x: unknown): Mine | null {
   const parseWhen = (w: unknown): { when?: When } | null => {
     if (w === undefined) return {};
     if (!isObject(w) || !known(w.thing)) return null;
-    if (w.kind === 'saw' && isNumber(w.atLeast)) return { when: { kind: 'saw', thing: w.thing, atLeast: w.atLeast } };
+    if (w.kind === 'saw' && isNumber(w.atLeast) && w.atMost === undefined) return { when: { kind: 'saw', thing: w.thing, atLeast: w.atLeast } };
+    if (w.kind === 'saw' && isNumber(w.atMost) && w.atLeast === undefined) return { when: { kind: 'saw', thing: w.thing, atMost: w.atMost } };
     return w.kind === 'worked' ? { when: { kind: 'worked', thing: w.thing } } : null;
   };
   const parseAction = (a: unknown): Action | null => {
     if (!isObject(a) || !known(a.thing)) return null;
     const { thing } = a;
     if (a.do === 'look') return typeof a.lock === 'boolean' ? { do: 'look', thing, lock: a.lock } : null;
+    if (a.do === 'count') {
+      if (typeof a.lock !== 'boolean' || (a.atLeast !== undefined && !isNumber(a.atLeast))) return null;
+      return { do: 'count', thing, ...(a.atLeast !== undefined && { atLeast: a.atLeast }), lock: a.lock };
+    }
     const when = parseWhen(a.when);
     if (!when) return null;
+    if (a.do === 'add') return isNumber(a.value) && a.value >= 0 ? { do: 'add', thing, value: a.value, ...when } : null;
     if (a.do === 'set') return isNumber(a.to) ? { do: 'set', thing, to: a.to, ...when } : null;
     if (a.do === 'copy') return known(a.from) ? { do: 'copy', from: a.from, thing, ...when } : null;
     if (a.do !== 'change' || !isNumber(a.by) || !oneOf(a.how, ['seen', 'direct'] as const)) return null;
@@ -98,6 +118,10 @@ export type Problem = { part: Part; person?: number; action?: number; text: stri
 
 const repeated = (names: string[]) => names.find((n, i) => n && names.findIndex((m) => m.toLowerCase() === n.toLowerCase()) !== i);
 
+// Lists are counted and added to. Everything else is looked at and changed.
+export const fits = (things: Thing[], a: Action): boolean =>
+  (things.find((t) => t.id === a.thing)?.unit === 'list') === (a.do === 'count' || a.do === 'add');
+
 export function problemsIn({ people, things, rule }: Mine): Problem[] {
   const found: Problem[] = [];
   const nameOf = (id: string) => things.find((t) => t.id === id)!.name.trim() || 'this';
@@ -116,10 +140,13 @@ export function problemsIn({ people, things, rule }: Mine): Problem[] {
     const seen = new Set<string>(), checked = new Set<string>();
     p.actions.forEach((a, action) => {
       const say = (text: string) => found.push({ part: 'steps', person, action, text });
-      if (a.do === 'look') { seen.add(a.thing); return; }
-      if (a.when?.kind === 'saw' && !seen.has(a.when.thing)) say(`${who} has to look at ${nameOf(a.when.thing)} before checking it.`);
+      const isList = (id: string) => things.find((t) => t.id === id)!.unit === 'list';
+      if (!fits(things, a)) say(isList(a.thing) ? `${nameOf(a.thing)} is a list. Count it or add to it instead.` : `${nameOf(a.thing)} is not a list, so there is nothing to count or add to.`);
+      if (a.do === 'look' || a.do === 'count') { seen.add(a.thing); return; }
+      const first = (id: string) => (isList(id) ? 'count' : 'look at');
+      if (a.when?.kind === 'saw' && !seen.has(a.when.thing)) say(`${who} has to ${first(a.when.thing)} ${nameOf(a.when.thing)} before checking it.`);
       if (a.when?.kind === 'worked' && !checked.has(a.when.thing)) say(`${who} has no earlier check on ${nameOf(a.when.thing)}.`);
-      if (a.do === 'copy' && !seen.has(a.from)) say(`${who} has to look at ${nameOf(a.from)} before writing it down.`);
+      if (a.do === 'copy' && !seen.has(a.from)) say(`${who} has to ${first(a.from)} ${nameOf(a.from)} before writing it down.`);
       if (a.do === 'copy' && a.from === a.thing) say(`${who} writes ${nameOf(a.from)} into itself.`);
       if (a.do === 'change' && things.find((t) => t.id === a.thing)!.unit === 'yesno') say(`${nameOf(a.thing)} is yes or no. Set it instead of taking or adding.`);
       if (a.do === 'change' && a.by === 0) say(`${who} changes ${nameOf(a.thing)} by 0.`);

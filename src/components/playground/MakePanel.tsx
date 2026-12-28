@@ -1,10 +1,10 @@
-import { ChevronDown, ChevronUp, Copy, Eye, NotebookPen, Minus, Pencil, Play, Plus, Trash2, Undo2, User, X, type LucideIcon } from 'lucide-react';
+import { ChevronDown, ChevronUp, Copy, Eye, ListPlus, NotebookPen, Minus, Pencil, Play, Plus, Tally5, Trash2, Undo2, User, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TX_IDS } from '../../engine/types.ts';
 import { breaksOneAtATime, ruleInWords } from '../../lib/compile.ts';
 import { actionInWords, addAction, addPerson, addThing, moveAction, removeAction, removePerson, removeThing, setAction, setPerson, setThing, thingOptions } from '../../lib/editMine.ts';
 import { LEVELS } from '../../lib/cast.ts';
-import { LIMITS, problemsIn, type Action, type Mine, type Part, type Problem, type Rule } from '../../lib/mine.ts';
+import { LIMITS, problemsIn, type Action, type Each, type Mine, type Part, type Problem, type Rule, type Thing } from '../../lib/mine.ts';
 import { scrollToId } from '../../lib/scrollTo.ts';
 import { useVerdict } from '../../lib/useVerdict.ts';
 import { useLabStore } from '../../store/useLabStore.ts';
@@ -19,6 +19,7 @@ const PARTS: { id: Part; name: string }[] = [
 const KINDS: { id: Action['do']; name: string; icon: LucideIcon }[] = [
   { id: 'look', name: 'Look', icon: Eye }, { id: 'change', name: 'Take or add', icon: Plus },
   { id: 'set', name: 'Set', icon: Pencil }, { id: 'copy', name: 'Write down', icon: NotebookPen },
+  { id: 'count', name: 'Count', icon: Tally5 }, { id: 'add', name: 'Add to list', icon: ListPlus },
 ];
 
 type PartProps = { mine: Mine; change: (m: Mine) => void };
@@ -50,6 +51,21 @@ function People({ mine, change }: PartProps) {
   );
 }
 
+// What a list has in it before anybody starts.
+function Entries({ thing, onChange }: { thing: Thing; onChange: (list: NonNullable<Thing['list']>) => void }) {
+  const { each, entries } = thing.list!;
+  const resize = (n: number) => onChange({ each, entries: Array.from({ length: n }, (_, i) => entries[i] ?? entries.at(-1) ?? (each === 'money' ? 500 : 1)) });
+  return <>
+    <Pick label="Each entry has" value={each} options={[{ id: 'nothing', name: 'Nothing else' }, { id: 'number', name: 'A number' }, { id: 'money', name: 'An amount in ₹' }] satisfies { id: Each; name: string }[]}
+      onChange={(next) => onChange({ each: next, entries })} />
+    <Pick label="Entries at the start" value={String(entries.length)} className="col-span-full" onChange={(n) => resize(Number(n))}
+      options={Array.from({ length: LIMITS.entries + 1 }, (_, n) => ({ id: String(n), name: n === 0 ? 'None' : String(n) }))} />
+    {each !== 'nothing' && entries.map((n, i) => (
+      <ValueField key={i} label={`Entry ${i + 1}`} unit={each} value={n} onChange={(next) => onChange({ each, entries: entries.with(i, next) })} />
+    ))}
+  </>;
+}
+
 function Data({ mine, change }: PartProps) {
   return (
     <div className="grid gap-3">
@@ -63,9 +79,11 @@ function Data({ mine, change }: PartProps) {
                 <button type="button" className="btn btn-icon btn-bare" aria-label={`Remove ${t.name || `data ${i + 1}`}`} title="Remove" onClick={() => change(removeThing(mine, t.id))}><X className="size-5" aria-hidden="true" /></button>
               )}
             </div>
-            <Pick label="Kind" value={t.unit} options={[{ id: 'number', name: 'A number' }, { id: 'money', name: 'Money' }, { id: 'yesno', name: 'Yes or no' }]}
+            <Pick label="Kind" value={t.unit} options={[{ id: 'number', name: 'A number' }, { id: 'money', name: 'Money' }, { id: 'yesno', name: 'Yes or no' }, { id: 'list', name: 'A list' }]}
               onChange={(unit) => change(setThing(mine, t.id, { unit }))} />
-            <ValueField label="Starts at" unit={t.unit} value={t.start} onChange={(start) => change(setThing(mine, t.id, { start }))} />
+            {t.unit === 'list'
+              ? <Entries thing={t} onChange={(list) => change(setThing(mine, t.id, { list }))} />
+              : <ValueField label="Starts at" unit={t.unit} value={t.start} onChange={(start) => change(setThing(mine, t.id, { start }))} />}
           </fieldset>
       ))}
       {mine.things.length < LIMITS.things && (
@@ -80,6 +98,8 @@ function Steps({ mine, change, person, setPerson: show, open, setOpen, problems 
 }) {
   const who = mine.people[person]!;
   const nameOf = (i: number) => mine.people[i]!.name.trim() || `Person ${i + 1}`;
+  const hasList = mine.things.some((t) => t.unit === 'list'), hasPlain = mine.things.some((t) => t.unit !== 'list');
+  const kinds = KINDS.filter((k) => (k.id === 'count' || k.id === 'add' ? hasList : hasPlain));
 
   // a step that opens may be longer than what's left of the panel
   const steps = useRef<HTMLOListElement>(null);
@@ -133,7 +153,7 @@ function Steps({ mine, change, person, setPerson: show, open, setOpen, problems 
         <div role="group" aria-label={`Add a step for ${nameOf(person)}`}>
           <p className="mb-1.5 text-sm text-muted">Add a step</p>
           <div className="grid grid-cols-2 gap-1.5">
-            {KINDS.map(({ id, name, icon: Icon }) => (
+            {kinds.map(({ id, name, icon: Icon }) => (
               <button key={id} type="button" className="btn btn-line justify-start" onClick={() => { change(addAction(mine, person, id)); setOpen(who.actions.length); }}><Icon className="size-4.5" aria-hidden="true" /> {name}</button>
             ))}
           </div>
@@ -188,6 +208,7 @@ function RulePart({ mine, change }: PartProps) {
           <NumberField label={picked.length > 0 && picked.every((t) => t.unit === 'money') ? 'This much (₹)' : 'This much'} value={rule.value} onChange={(value) => setRule({ ...rule, value })} />
         </div>
         {picked.some((t) => t.unit === 'yesno') && <p className="text-sm text-muted">Every Yes counts as 1.</p>}
+        {picked.some((t) => t.unit === 'list') && <p className="text-sm text-muted">A list counts how many entries it has.</p>}
       </>}
 
       {rule.kind === 'same' && (

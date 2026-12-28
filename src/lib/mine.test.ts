@@ -58,3 +58,12 @@ test('using a number before looking at it is caught, with the exact step', () =>
   mine.people[0]!.actions = mine.people[0]!.actions.slice(1);
   expect(problemsIn(mine)).toContainEqual({ part: 'steps', person: 0, action: 0, text: 'Rahul has to look at Seats left before using the number seen.' });
 });
+
+test('only lists can be counted and added to, and nothing else can be done with them', () => {
+  const m = { ...templates.find((t) => t.id === 'class')!.make, id: 'x' };
+  const say = (actions: Mine['people'][0]['actions']) => problemsIn({ ...m, people: [{ ...m.people[0]!, actions }, m.people[1]!], things: [...m.things, { id: 'n', name: 'Money', unit: 'money', start: 0 }] }).map((p) => p.text);
+  expect(say(m.people[0]!.actions)).toEqual([]);
+  expect(say([{ do: 'look', thing: 'signups', lock: false }])).toEqual(['Sign-ups is a list. Count it or add to it instead.']);
+  expect(say([{ do: 'count', thing: 'n', lock: false }])).toEqual(['Money is not a list, so there is nothing to count or add to.']);
+  expect(say([{ do: 'add', thing: 'signups', value: 1, when: { kind: 'saw', thing: 'signups', atMost: 2 } }])).toEqual(['Meera has to count Sign-ups before checking it.']);
+});

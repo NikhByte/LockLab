@@ -1,7 +1,7 @@
 import type { Scenario } from '../engine/scenarios.ts';
 import { TX_IDS, type Level, type Step } from '../engine/types.ts';
 import { castOf, LEVELS } from './cast.ts';
-import { toSql } from './sql.ts';
+import { place, toSql } from './sql.ts';
 import { list } from './tell.ts';
 
 // The same scenario as statements for a real database, one window per person, in the order on screen.
@@ -10,10 +10,13 @@ export function sqlScript(sc: Scenario, steps: Step[], level: Level): string {
   const people = TX_IDS.filter((tx) => steps.some((s) => s.tx === tx)).map((tx) => actors[tx].name);
   const term = LEVELS.find((l) => l.id === level)!.term.toUpperCase();
 
-  const setup = Object.entries(sc.rows).flatMap(([key, value]) => {
-    const { table, column, idColumn, id } = sc.tables[key]!;
-    return [`CREATE TABLE ${table} (${idColumn} int PRIMARY KEY, ${column} bigint NOT NULL);`, `INSERT INTO ${table} VALUES (${id}, ${value});`];
-  });
+  // a list's key is only there for people who use it
+  const used = new Set([...steps.flatMap(({ op }) => ('key' in op ? [op.key] : [])), ...steps.flatMap(({ op }) => ('prefix' in op ? [op.prefix] : []))]);
+  const tables = Object.entries(sc.tables).filter(([key]) => used.has(key) || key.endsWith(':') || !key.endsWith('_key'));
+  const setup = tables.flatMap(([key, { table, column, idColumn }]) => [
+    `CREATE TABLE ${table} (${idColumn} int PRIMARY KEY, ${column} bigint NOT NULL);`,
+    ...Object.entries(sc.rows).filter(([row]) => row === key || (key.endsWith(':') && row.startsWith(key))).map(([row, value]) => `INSERT INTO ${table} VALUES (${place(sc, row).id}, ${value});`),
+  ]);
 
   const body = steps.map(({ tx, op }, i) => {
     const { guard, sql, saves } = toSql(op, sc);

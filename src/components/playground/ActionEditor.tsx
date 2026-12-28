@@ -1,5 +1,5 @@
 import { checkedBefore, freshAction, seenBefore, thingOptions } from '../../lib/editMine.ts';
-import type { Action, Mine, When } from '../../lib/mine.ts';
+import type { Action, Mine, Unit, When } from '../../lib/mine.ts';
 import { NumberField, Pick, ValueField } from './fields.tsx';
 
 type Props = { mine: Mine; person: number; at: number; action: Action; onChange: (a: Action) => void };
@@ -27,7 +27,16 @@ function How({ action, canUseSeen, onChange }: { action: Extract<Action, { do: '
   );
 }
 
-function Condition({ mine, person, at, action, onChange }: Props & { action: Exclude<Action, { do: 'look' }> }) {
+function Lock({ on, name, means, onChange }: { on: boolean; name: string; means: string; onChange: () => void }) {
+  return (
+    <label className="col-span-full flex items-start gap-3">
+      <input type="checkbox" role="switch" className="switch mt-0.5" checked={on} onChange={onChange} aria-label={name} />
+      <span className="leading-snug"><span className="block font-medium">{name}</span><span className="block text-sm text-muted">{means}</span></span>
+    </label>
+  );
+}
+
+function Condition({ mine, person, at, action, onChange }: Props & { action: Exclude<Action, { do: 'look' | 'count' }> }) {
   const who = mine.people[person]!, thing = (id: string) => mine.things.find((t) => t.id === id)!;
   const { when, ...plain } = action;
   const seen = new Set([...seenBefore(who, at), ...(when?.kind === 'saw' ? [when.thing] : [])]);
@@ -37,22 +46,27 @@ function Condition({ mine, person, at, action, onChange }: Props & { action: Exc
   const name = (id: string) => thing(id).name.trim() || 'it';
   const options = [
     { id: 'always', name: 'Always' },
-    ...[...seen].map((id) => ({ id: `saw ${id}`, name: thing(id).unit === 'yesno' ? `Only if ${name(id)} was Yes` : `Only if ${name(id)} was at least…` })),
+    ...[...seen].flatMap((id) => {
+      const [low, high] = thing(id).unit === 'yesno' ? ['was Yes', 'was No'] : thing(id).unit === 'list' ? ['had at least…', 'had at most…'] : ['was at least…', 'was at most…'];
+      return [{ id: `least ${id}`, name: `Only if ${name(id)} ${low}` }, { id: `most ${id}`, name: `Only if ${name(id)} ${high}` }];
+    }),
     ...[...checked].map((id) => ({ id: `worked ${id}`, name: `Only if there was enough ${name(id)}` })),
   ];
   const pick = (value: string) => {
     const [kind, id] = value.split(' ');
-    const enough = action.do === 'change' && action.by < 0 && thing(id ?? '')?.unit !== 'yesno' ? -action.by : 1;
-    const next: When | undefined = kind === 'saw' ? { kind: 'saw', thing: id!, atLeast: enough } : kind === 'worked' ? { kind: 'worked', thing: id! } : undefined;
+    const enough = action.do === 'change' && action.by < 0 && ['number', 'money'].includes(thing(id ?? '')?.unit ?? '') ? -action.by : 1;
+    const next: When | undefined = kind === 'least' ? { kind: 'saw', thing: id!, atLeast: enough }
+      : kind === 'most' ? { kind: 'saw', thing: id!, atMost: 0 } : kind === 'worked' ? { kind: 'worked', thing: id! } : undefined;
     onChange((next ? { ...plain, when: next } : plain) as Action);
   };
   const needsNumber = when?.kind === 'saw' && thing(when.thing).unit !== 'yesno';
+  const now = !when ? 'always' : when.kind === 'worked' ? `worked ${when.thing}` : `${when.atMost === undefined ? 'least' : 'most'} ${when.thing}`;
   return (
     <>
-      <Pick label="When" value={when ? `${when.kind} ${when.thing}` : 'always'} options={options} onChange={pick} className="col-span-full" />
+      <Pick label="When" value={now} options={options} onChange={pick} className="col-span-full" />
       {needsNumber && (
-        <ValueField label="At least" unit={thing(when.thing).unit} value={when.atLeast} className="col-span-full"
-          onChange={(atLeast) => onChange({ ...action, when: { ...when, atLeast } })} />
+        <ValueField label={when.atMost === undefined ? 'At least' : 'At most'} unit={thing(when.thing).unit} value={when.atMost ?? when.atLeast} className="col-span-full"
+          onChange={(n) => onChange({ ...action, when: when.atMost === undefined ? { kind: 'saw', thing: when.thing, atLeast: n } : { kind: 'saw', thing: when.thing, atMost: n } })} />
       )}
     </>
   );
@@ -60,22 +74,44 @@ function Condition({ mine, person, at, action, onChange }: Props & { action: Exc
 
 // One step, spelled out. Every change shows in the picture right away, so there is nothing to save.
 export function ActionEditor({ mine, person, at, action, onChange }: Props) {
-  const things = thingOptions(mine.things);
-  const countable = thingOptions(mine.things).map((t, i) => ({ ...t, off: mine.things[i]!.unit === 'yesno' }));
-  const unit = mine.things.find((t) => t.id === action.thing)!.unit;
+  const all = thingOptions(mine.things);
+  const { unit, list } = mine.things.find((t) => t.id === action.thing)!;
+  // what this step can't use stays visible but off, and never hides what is picked right now
+  const only = (...units: Unit[]) => all.map((t, i) => ({ ...t, off: !units.includes(mine.things[i]!.unit) && t.id !== action.thing }));
+  const things = only('number', 'money', 'yesno'), countable = only('number', 'money'), lists = only('list');
+  const noList = !mine.things.some((t) => t.unit === 'list'), onlyLists = mine.things.every((t) => t.unit === 'list');
+  const each: Unit = list && list.each !== 'nothing' ? list.each : 'number';
   const seen = seenBefore(mine.people[person]!, at);
 
   return (
     <div className="grid grid-cols-6 gap-x-2 gap-y-3 border-t border-hue/35 pt-3">
       <Pick label="What" value={action.do} className="col-span-full" onChange={(kind) => onChange(freshAction(mine, person, kind, at))}
-        options={[{ id: 'look', name: 'Look at something' }, { id: 'change', name: 'Take or add an amount' }, { id: 'set', name: 'Set to a value' }, { id: 'copy', name: 'Write down what was seen' }]} />
+        options={[
+          ...([['look', 'Look at something'], ['change', 'Take or add an amount'], ['set', 'Set to a value'], ['copy', 'Write down what was seen']] as const).map(([id, name]) => ({ id, name, off: onlyLists && action.do !== id })),
+          ...([['count', 'Count a list'], ['add', 'Add to a list']] as const).map(([id, name]) => ({ id, name, off: noList && action.do !== id })),
+        ]} />
 
       {action.do === 'look' && <>
         <Pick label="At" value={action.thing} options={things} onChange={(thing) => onChange({ ...action, thing })} className="col-span-full" />
-        <label className="col-span-full flex items-start gap-3">
-          <input type="checkbox" role="switch" className="switch mt-0.5" checked={action.lock} onChange={() => onChange({ ...action, lock: !action.lock })} aria-label="Lock it until the end" />
-          <span className="leading-snug"><span className="block font-medium">Lock it until the end</span><span className="block text-sm text-muted">Nobody else can change it in the meantime.</span></span>
-        </label>
+        <Lock on={action.lock} name="Lock it until the end" means="Nobody else can change it in the meantime." onChange={() => onChange({ ...action, lock: !action.lock })} />
+      </>}
+
+      {action.do === 'count' && <>
+        <Pick label="Which list" value={action.thing} options={lists} onChange={(thing) => onChange({ do: 'count', thing, lock: action.lock })} className="col-span-full" />
+        {list && list.each !== 'nothing' && (
+          <label className="col-span-full flex items-center gap-3">
+            <input type="checkbox" role="switch" className="switch" checked={action.atLeast !== undefined} aria-label="Only count the big ones"
+              onChange={() => { const { atLeast, ...rest } = action; onChange(atLeast === undefined ? { ...rest, atLeast: Math.max(1, ...list.entries) } : rest); }} />
+            <span className="font-medium">Only count the big ones</span>
+          </label>
+        )}
+        {action.atLeast !== undefined && <ValueField label="This much or more" unit={each} value={action.atLeast} onChange={(atLeast) => onChange({ ...action, atLeast })} className="col-span-full" />}
+        <Lock on={action.lock} name="Take the key to the list first" means="There is only one key. Anyone else who needs it waits until this person is done." onChange={() => onChange({ ...action, lock: !action.lock })} />
+      </>}
+
+      {action.do === 'add' && <>
+        <Pick label="To which list" value={action.thing} options={lists} onChange={(thing) => onChange({ ...action, thing })} className={list && list.each !== 'nothing' ? 'col-span-4' : 'col-span-full'} />
+        {list && list.each !== 'nothing' && <ValueField label="An entry of" unit={each} value={action.value} onChange={(value) => onChange({ ...action, value })} className="col-span-2" />}
       </>}
 
       {action.do === 'change' && <>
@@ -105,11 +141,11 @@ export function ActionEditor({ mine, person, at, action, onChange }: Props) {
       </>}
 
       {action.do === 'copy' && <>
-        <Pick label="Write what was seen of" value={action.from} options={things.map((t) => ({ ...t, off: !seen.includes(t.id) && t.id !== action.from }))} onChange={(from) => onChange({ ...action, from })} className="col-span-3" />
+        <Pick label="Write what was seen of" value={action.from} options={all.map((t) => ({ ...t, off: !seen.includes(t.id) && t.id !== action.from }))} onChange={(from) => onChange({ ...action, from })} className="col-span-3" />
         <Pick label="Into" value={action.thing} options={things} onChange={(thing) => onChange({ ...action, thing })} className="col-span-3" />
       </>}
 
-      {action.do !== 'look' && <Condition mine={mine} person={person} at={at} action={action} onChange={onChange} />}
+      {action.do !== 'look' && action.do !== 'count' && <Condition mine={mine} person={person} at={at} action={action} onChange={onChange} />}
     </div>
   );
 }

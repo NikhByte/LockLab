@@ -53,14 +53,18 @@ export function StartPicker() {
             </button>
           </li>
         ))}
+        <li className="sm:max-lg:col-span-2">
+          <button type="button" className={`${card} flex h-full flex-col`} onClick={() => start(blank)}>
+            <span aria-hidden="true" className="flex flex-1 items-center justify-center p-4 max-lg:hidden">
+              <span className="grid size-14 place-items-center rounded-xl border-2 border-dashed border-edge roomy:size-20"><Pencil className="size-6 roomy:size-9" /></span>
+            </span>
+            <span className="block p-4 roomy:p-5">
+              <span className="block text-lg leading-snug font-semibold roomy:text-2xl">Start from nothing</span>
+              <span className="mt-0.5 block text-muted roomy:text-lg">Two people, one piece of data, and no steps yet.</span>
+            </span>
+          </button>
+        </li>
       </ul>
-      <button type="button" className={`${card} mt-4 flex items-center gap-4 p-4`} onClick={() => start(blank)}>
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl border-2 border-dashed border-edge"><Pencil className="size-5" aria-hidden="true" /></span>
-        <span>
-          <span className="block text-lg leading-snug font-semibold">Start from nothing</span>
-          <span className="block text-muted">Two people, one piece of data, and no steps yet.</span>
-        </span>
-      </button>
     </main>
   );
 }

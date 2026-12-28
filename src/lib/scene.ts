@@ -67,10 +67,10 @@ export function sceneOf(sc: Scenario, steps: Step[], now: EngineState, before: E
       const held = locks.held.filter((l) => l.key === c.key);
       return {
         ...c,
-        value: real ? c.show(real.value) : c.empty,
+        value: c.isKey ? (held.length > 0 ? `With ${list(held.map((l) => cast.actors[l.tx].name))}` : 'Free') : real ? c.show(real.value) : c.empty,
         isThere: real !== undefined,
         draft: draft && draft.by !== 'SETUP' ? { by: draft.by, value: c.show(draft.value) } : null,
-        lockedBy: held.filter((l) => l.mode === 'X').map((l) => l.tx),
+        lockedBy: c.isKey ? [] : held.filter((l) => l.mode === 'X').map((l) => l.tx),
         readBy: held.filter((l) => l.mode === 'S').map((l) => l.tx),
         justChanged: real !== undefined && before !== undefined && latestCommitted(before, c.key)?.id !== real.id,
       };

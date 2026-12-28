@@ -5,8 +5,8 @@ import {
 import { LIMITS, parseMine, problemsIn, type Mine } from './mine.ts';
 import { blank, templates } from './templates.ts';
 
-const seat: Mine = { id: 'x', ...templates[0]!.make };
-const price: Mine = { id: 'x', ...templates[4]!.make };
+const named = (id: string): Mine => ({ ...templates.find((t) => t.id === id)!.make, id: 'x' });
+const seat = named('seat'), price = named('price');
 const words = (m: Mine, person = 0) => m.people[person]!.actions.map((a) => { const { main, extra } = actionInWords(m, a); return `${main}${extra && `, ${extra}`}`; });
 
 test('steps read like instructions', () => {
@@ -15,8 +15,9 @@ test('steps read like instructions', () => {
     'Take 1 from Seats left, using the number seen, if Seats left was at least 1',
     'Add 1 to Tickets sold, in one go, if Seats left was at least 1',
   ]);
-  expect(words({ id: 'x', ...templates[3]!.make })).toEqual(["Look at Vikram's access", "Set Asha's access to No, if Vikram's access was Yes"]);
+  expect(words(named('admin'))).toEqual(["Look at Vikram's access", "Set Asha's access to No, if Vikram's access was Yes"]);
   expect(words(price)[1]).toBe('Write Price into Price shown');
+  expect(words(named('class'))).toEqual(['Count Sign-ups', 'Add an entry to Sign-ups, if Sign-ups had at most 2']);
 });
 
 test('building the last seat from nothing', () => {

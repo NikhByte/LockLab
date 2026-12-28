@@ -30,7 +30,7 @@ export function tell(sc: Scenario, steps: Step[], now: EngineState): string {
       && (l.key === (cell?.key ?? '') || (op.kind === 'RANGE_READ' && l.key.startsWith(op.prefix))));
     const inList = !cell || boardOf(sc, steps).some((b) => b.id.endsWith(':') && b.cells.some((c) => c.key === cell.key));
     const looking = op.kind === 'READ' || op.kind === 'READ_FOR_UPDATE' || op.kind === 'RANGE_READ';
-    const goal = looking ? `look at ${cell?.the ?? 'the list'}` : cell!.wants ?? `change ${cell!.the}`;
+    const goal = cell?.isKey ? `take ${cell.the}` : looking ? `look at ${cell?.the ?? 'the list'}` : cell!.wants ?? `change ${cell!.the}`;
     const busy = `${list(holders.map(the))} ${holders.length > 1 ? 'are' : 'is'}`;
     return say(`wants to ${goal}, but ${locked ? `${busy} still busy with it` : `${busy} still looking at ${inList ? 'the list' : 'it'}`}. So ${who} has to wait`);
   }
@@ -46,8 +46,8 @@ export function tell(sc: Scenario, steps: Step[], now: EngineState): string {
   switch (op.kind) {
     case 'BEGIN': return say('starts');
     case 'READ': return say(`looks at ${cell!.the} and sees ${quote(saved(op.as))}`);
-    case 'READ_FOR_UPDATE': return say(`looks at ${cell!.the}, sees ${quote(saved(op.as))}, and locks it`);
-    case 'RANGE_READ': return say(cast.counts?.(saved(op.as)) ?? `counts ${saved(op.as)}`);
+    case 'READ_FOR_UPDATE': return cell!.isKey ? say(`takes ${cell!.the}, so anyone else who needs it has to wait`) : say(`looks at ${cell!.the}, sees ${quote(saved(op.as))}, and locks it`);
+    case 'RANGE_READ': return say(cast.counts?.(saved(op.as), op.prefix, op.min) ?? `counts ${saved(op.as)}`);
     case 'WRITE': {
       if (event.kind === 'SKIPPED') return say(cell!.skips ?? 'changes nothing, because its own check says no');
       const value = now.versions.at(-1)!.value;

@@ -24,6 +24,16 @@ const leave = (me: string, other: string): Action[] => [
   { do: 'set', thing: me, to: 0, when: { kind: 'saw', thing: other, atLeast: 1 } },
 ];
 
+const join = (): Action[] => [
+  { do: 'count', thing: 'signups', lock: false },
+  { do: 'add', thing: 'signups', value: 1, when: { kind: 'saw', thing: 'signups', atMost: 2 } },
+];
+const order = (): Action[] => [
+  { do: 'count', thing: 'orders', atLeast: 1000, lock: false },
+  { do: 'add', thing: 'orders', value: 1500 },
+  { do: 'change', thing: 'gifts', by: 1, how: 'direct', when: { kind: 'saw', thing: 'orders', atMost: 1 } },
+];
+
 export const templates: Template[] = [
   {
     id: 'seat', about: 'Two people book the same last seat, room or item.',
@@ -59,6 +69,27 @@ export const templates: Template[] = [
       people: [{ name: 'Asha', actions: leave('asha', 'vikram'), ends: 'finish' }, { name: 'Vikram', actions: leave('vikram', 'asha'), ends: 'finish' }],
       things: [{ id: 'asha', name: "Asha's access", unit: 'yesno', start: 1 }, { id: 'vikram', name: "Vikram's access", unit: 'yesno', start: 1 }],
       rule: { kind: 'total', things: ['asha', 'vikram'], is: 'least', value: 1 },
+    },
+  },
+  {
+    id: 'class', about: 'A class with three places gets a fourth person.',
+    make: {
+      name: 'The full class',
+      people: [{ name: 'Meera', actions: join(), ends: 'finish' }, { name: 'Kabir', actions: join(), ends: 'finish' }],
+      things: [{ id: 'signups', name: 'Sign-ups', unit: 'list', start: 0, list: { each: 'nothing', entries: [1, 1] } }],
+      rule: { kind: 'total', things: ['signups'], is: 'most', value: 3 },
+    },
+  },
+  {
+    id: 'gift', about: 'The first two orders of ₹1,000 or more get a gift.',
+    make: {
+      name: 'The free gift',
+      people: [{ name: 'Sana', actions: order(), ends: 'finish' }, { name: 'Dev', actions: order(), ends: 'finish' }],
+      things: [
+        { id: 'orders', name: 'Orders', unit: 'list', start: 0, list: { each: 'money', entries: [400, 1200] } },
+        { id: 'gifts', name: 'Gifts given', unit: 'number', start: 1 },
+      ],
+      rule: { kind: 'total', things: ['gifts'], is: 'most', value: 2 },
     },
   },
   {
