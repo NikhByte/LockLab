@@ -166,8 +166,8 @@ function advance(s: EngineState): EngineState {
       // re-reads the newest row AFTER getting the lock, so it can't be stale
       const now = newest(s, op.key)?.value ?? 0;
       if (op.min !== undefined && now < op.min) {
-        // up to RC, MySQL lets go of a row it locked but didn't change
-        if (s.db === 'mysql' && !hadIt && (s.level === 'READ_UNCOMMITTED' || s.level === 'READ_COMMITTED')) release(s, tx.id, op.key);
+        // up to RC, MySQL lets go of a row it locked but didn't change, unless it had to wait for it
+        if (s.db === 'mysql' && !hadIt && !hasWaited && (s.level === 'READ_UNCOMMITTED' || s.level === 'READ_COMMITTED')) release(s, tx.id, op.key);
         return tooLow(op, now);
       }
       if (op.as) tx.notes[op.as] = 1;

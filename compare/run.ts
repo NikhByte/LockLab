@@ -9,7 +9,7 @@ import { scenarios, type Scenario } from '../src/engine/scenarios.ts';
 import type { Db, Level, Step, TxId } from '../src/engine/types.ts';
 import { clickAround } from '../src/lib/clickAround.ts';
 import { compile } from '../src/lib/compile.ts';
-import { problemsIn } from '../src/lib/mine.ts';
+import { problemsIn, type Action } from '../src/lib/mine.ts';
 import { smarterOf } from '../src/lib/smarter.ts';
 import { templates } from '../src/lib/templates.ts';
 import { MyLab, PgLab, type Lab, type Result } from './lab.ts';
@@ -30,6 +30,9 @@ const url = process.env.DATABASE_URL;
 const db: Db = url?.startsWith('mysql:') || process.env.MYSQL_SOCKET ? 'mysql' : 'postgres';
 const NAME = db === 'mysql' ? 'MySQL' : 'PostgreSQL';
 
+// Where LockLab promises the same ending. PostgreSQL has nothing below basic, and full works differently everywhere.
+const isPromised = (level: Level) => level === 'READ_COMMITTED' || level === 'REPEATABLE_READ' || (level === 'READ_UNCOMMITTED' && db === 'mysql');
+
 type Case = { name: string; sc: Scenario; steps: Step[]; level: Level; limit?: number };
 export type Row = {
   name: string; level: Level; tried: number;
@@ -46,6 +49,26 @@ const made = templates.map((t) => compile({ id: t.id, ...t.make }));
 const seat = templates[0]!.make;
 const crowd = compile({ id: 'crowd', ...seat, people: [...seat.people, { ...seat.people[0]!, name: 'Zoya' }] });
 const full = compile({ id: 'full', ...seat, people: [...seat.people, { ...seat.people[0]!, name: 'Zoya' }, { ...seat.people[0]!, name: 'Arjun' }] });
+
+// Corners the templates don't reach, where the two databases have rules of their own.
+const take = (atLeast: number): Action => ({ do: 'change', thing: 'seats', by: -1, how: 'direct', atLeast });
+const add = (thing: string): Action => ({ do: 'change', thing, by: 1, how: 'direct' });
+const sell: Action = { ...add('sold'), when: { kind: 'worked', thing: 'seats' } } as Action;
+const corner = (name: string, start: number, ...people: Action[][]) => compile({
+  ...seat, id: name, name, things: [{ ...seat.things[0]!, start }, seat.things[1]!],
+  people: people.map((actions, i) => ({ name: `Person ${i + 1}`, actions, ends: 'finish' })),
+});
+const corners = [
+  corner('Taking while somebody restocks', 0, [add('seats')], [take(1), sell]),
+  corner('Looking first, locking later', 1, ...[0, 1].map((): Action[] => [
+    { do: 'look', thing: 'seats', lock: false }, { do: 'look', thing: 'seats', lock: true },
+    { do: 'change', thing: 'seats', by: -1, how: 'seen', when: { kind: 'saw', thing: 'seats', atLeast: 1 } },
+    { ...add('sold'), when: { kind: 'saw', thing: 'seats', atLeast: 1 } } as Action,
+  ])),
+  corner('Too few, then something else', 1, [take(5), add('sold')], [add('sold'), add('seats')]),
+  corner('Too few after waiting', 5, [take(5), add('sold')], [take(1)], [add('sold'), add('seats')]),
+];
+
 const random = Array.from({ length: 200 }, (_, seed) => ({ seed, mine: clickAround(templates[seed % templates.length]!.make, seed + 1, 3 + (seed % 20)) }))
   .filter(({ mine }) => problemsIn(mine).length === 0)
   .map(({ seed, mine }) => ({ name: `Random ${seed}`, sc: compile(mine) }));
@@ -53,6 +76,7 @@ const random = Array.from({ length: 200 }, (_, seed) => ({ seed, mine: clickArou
 const cases: Case[] = LEVEL_ORDER.flatMap((level) => [
   { name: 'The last seat, three people', sc: crowd, steps: crowd.steps, level },
   { name: 'The last seat, four people', sc: full, steps: full.steps, level },
+  ...corners.map((sc) => ({ name: sc.title, sc, steps: sc.steps, level })),
   ...random.map(({ name, sc }) => ({ name, sc, steps: sc.steps, level, limit: 60 })),
   ...scenarios.flatMap((sc) => [{ name: sc.title, sc, steps: sc.steps, level }, { name: `${sc.title}, smarter`, sc, steps: rewrites[sc.id]!.solution, level }]),
   ...made.flatMap((sc) => {
@@ -102,18 +126,15 @@ const pickedAnother = (a: Result, b: Result) => losersOf(a) !== '' && losersOf(b
 const isSame = (a: Result, b: Result) => rowsText(a) === rowsText(b) && who(a) === who(b);
 
 // With three or more people, the real thing doesn't always serve those who wait for a row in the order they
-// came. That ends like a timing in which one of them asked a bit later or earlier, and like nothing else.
+// came. That ends exactly like a timing in which one of them was a bit later, so look for one.
 function jumpedTheLine(sc: Scenario, order: Step[], level: Level, theirs: Result): boolean {
   if (new Set(order.map((s) => s.tx)).size < 3) return false;
-  return order.some((moved, from) => {
-    const rest = order.toSpliced(from, 1);
-    const own = (s: Step) => s.tx === moved.tx;
-    const first = rest.slice(0, from).findLastIndex(own) + 1, next = rest.findIndex((s, i) => i >= from && own(s));
-    for (let to = first; to <= (next < 0 ? rest.length : next); to++) {
-      if (to !== from && isSame(onlyUnwanted(order, here(sc, rest.toSpliced(to, 0, moved), level)), theirs)) return true;
-    }
-    return false;
-  });
+  return order.some(({ tx }, from) => order.some((_, to) => {
+    if (to <= from || order[to]!.tx === tx) return false;
+    const between = order.slice(from, to + 1);
+    const later = [...order.slice(0, from), ...between.filter((s) => s.tx !== tx), ...between.filter((s) => s.tx === tx), ...order.slice(to + 1)];
+    return isSame(onlyUnwanted(order, here(sc, later, level)), theirs);
+  }));
 }
 
 async function compareCase(lab: Lab, { name, sc, steps, level, limit = LIMIT }: Case): Promise<Row> {
@@ -131,7 +152,7 @@ async function compareCase(lab: Lab, { name, sc, steps, level, limit = LIMIT }: 
     if (isSame(onlyUnwanted(order, here(sc, order, 'READ_COMMITTED')), theirs)) row.asBasic++;
     if (isSame(ours, theirs)) continue;
     if (pickedAnother(oursAll, theirsAll)) { row.otherVictim++; if (level !== 'SERIALIZABLE') continue; }
-    else if (level !== 'SERIALIZABLE' && jumpedTheLine(sc, order, level, theirs)) { row.jumped++; continue; }
+    else if (isPromised(level) && jumpedTheLine(sc, order, level, theirs)) { row.jumped++; continue; }
     else if (who(ours)) row.onlyHere++;
     else if (who(theirs)) row.onlyThere++;
     if (row.examples.length < 2) row.examples.push(`${order.map((s) => `${s.tx}:${s.op.kind}`).join(' ')} | here ${rowsText(ours)} ${who(ours) || '-'} | there ${rowsText(theirs)} ${JSON.stringify(theirs.cancelled)}`);
@@ -194,9 +215,9 @@ for (const level of LEVEL_ORDER) {
 
 // What LockLab promises: with basic and snapshot protection it behaves like the real one, except that
 // in a deadlock either one may be the loser. With full protection, both always end as if people had
-// gone one at a time. PostgreSQL has nothing below basic, MySQL does.
+// gone one at a time.
 const wrong = rows.filter((r) => {
-  if (r.level === 'READ_COMMITTED' || r.level === 'REPEATABLE_READ' || (r.level === 'READ_UNCOMMITTED' && db === 'mysql')) return r.same + r.otherVictim + r.jumped < r.tried;
+  if (isPromised(r.level)) return r.same + r.otherVictim + r.jumped < r.tried;
   return r.level === 'SERIALIZABLE' && r.overlapped > 0;
 });
 for (const r of wrong) console.log(`\nNOT AS PROMISED: ${r.name} at ${r.level}\n${r.examples.join('\n')}`);

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { committedRows } from './mvcc.ts';
 import { createState, runAll, step } from './scheduler.ts';
-import type { Level, Op, Step, TxId } from './types.ts';
+import type { Db, Level, Op, Step, TxId } from './types.ts';
 
 const steps = (...list: [TxId, Op][]): Step[] => list.map(([tx, op], i) => ({ id: i + 1, tx, op }));
 const run = (list: Step[], level: Level = 'READ_COMMITTED') =>
@@ -126,4 +126,48 @@ test('an add that depends on an earlier check is skipped when the check fails', 
   const list = steps(['T1', read('a')], ['T1', { kind: 'INCREMENT', key: 'b', by: 1, onlyIf: { note: 'a', atLeast: 2 } }], ['T1', { kind: 'COMMIT' }]);
   expect(committedRows(run(list)).b).toBe(2);
   expect(kinds(list)).toEqual(['OK', 'SKIPPED', 'OK']);
+});
+
+// ---- Where MySQL has rules of its own. Every one of these was checked on a real server (npm run compare). ----
+
+const play = (level: Level, db: Db, rows: Record<string, number>, ...steps: [TxId, Op][]) =>
+  runAll(createState(rows, steps.map(([tx, op], i) => ({ id: i + 1, tx, op })), level, db)).at(-1)!;
+const begin: Op = { kind: 'BEGIN' }, commit: Op = { kind: 'COMMIT' };
+const look: Op = { kind: 'READ', key: 'x', as: 'x' }, lockIt: Op = { kind: 'READ_FOR_UPDATE', key: 'x', as: 'x' };
+const takeOne: Op = { kind: 'INCREMENT', key: 'x', by: -1, min: 1, as: 'ok' }, addOne: Op = { kind: 'INCREMENT', key: 'x', by: 1 };
+
+test('snapshot: PostgreSQL cancels a write based on an old photo, MySQL lets it overwrite', () => {
+  const steps: [TxId, Op][] = [['T1', begin], ['T1', look], ['T2', begin], ['T2', { kind: 'WRITE', key: 'x', value: 7 }], ['T2', commit],
+    ['T1', { kind: 'WRITE', key: 'x', value: { note: 'x', plus: 1 } }], ['T1', commit]];
+  const pg = play('REPEATABLE_READ', 'postgres', { x: 1 }, ...steps), my = play('REPEATABLE_READ', 'mysql', { x: 1 }, ...steps);
+  expect([pg.txs.T1!.status, committedRows(pg)]).toEqual(['ABORTED', { x: 7 }]);
+  expect([my.txs.T1!.status, committedRows(my)]).toEqual(['COMMITTED', { x: 2 }]);
+  expect(my.events.flatMap((e) => e.anomalies)).toContain('LOST_UPDATE');
+});
+
+test('snapshot: in MySQL a plain look shows the photo, and a locking look shows the newest', () => {
+  const end = play('REPEATABLE_READ', 'mysql', { x: 1 }, ['T1', begin], ['T1', look], ['T2', begin], ['T2', { kind: 'WRITE', key: 'x', value: 7 }], ['T2', commit],
+    ['T1', { ...look, as: 'again' }], ['T1', { ...lockIt, as: 'locked' }]);
+  expect(end.txs.T1!.notes).toEqual({ x: 1, again: 1, locked: 7 });
+});
+
+test('snapshot: MySQL takes the photo at the first plain look, PostgreSQL at the first statement', () => {
+  const steps: [TxId, Op][] = [['T1', begin], ['T1', { ...lockIt, key: 'y', as: 'y' }], ['T2', begin], ['T2', { kind: 'WRITE', key: 'x', value: 7 }], ['T2', commit], ['T1', look]];
+  expect(play('REPEATABLE_READ', 'postgres', { x: 1, y: 1 }, ...steps).txs.T1!.notes.x).toBe(1);
+  expect(play('REPEATABLE_READ', 'mysql', { x: 1, y: 1 }, ...steps).txs.T1!.notes.x).toBe(7);
+});
+
+test('too low already: PostgreSQL waits for nobody, MySQL waits for the newest number', () => {
+  const steps: [TxId, Op][] = [['T1', begin], ['T1', addOne], ['T2', begin], ['T2', takeOne], ['T1', commit], ['T2', commit]];
+  expect(play('READ_COMMITTED', 'postgres', { x: 0 }, ...steps).txs.T2!.notes.ok).toBe(0);
+  expect(play('READ_COMMITTED', 'mysql', { x: 0 }, ...steps).txs.T2!.notes.ok).toBe(1);
+});
+
+test('too low: MySQL lets go of the row again, unless it had to wait for it', () => {
+  const free = play('READ_COMMITTED', 'mysql', { x: 0 }, ['T1', begin], ['T1', takeOne]);
+  expect(free.held).toEqual([]);
+  const waited = play('READ_COMMITTED', 'mysql', { x: 1 }, ['T1', begin], ['T1', takeOne], ['T2', begin], ['T2', takeOne], ['T1', commit]);
+  expect(waited.txs.T2!.notes.ok).toBe(0);
+  expect(waited.held).toEqual([{ tx: 'T2', key: 'x', mode: 'X' }]);
+  expect(play('REPEATABLE_READ', 'mysql', { x: 0 }, ['T1', begin], ['T1', takeOne]).held).toHaveLength(1);
 });

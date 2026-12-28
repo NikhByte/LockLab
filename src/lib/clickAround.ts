@@ -31,6 +31,7 @@ export function clickAround(start: Omit<Mine, 'id'>, seed: number, clicks: numbe
       () => setThing(m, thing, { name: names[pick(names.length)]! }), () => setThing(m, thing, { unit: (['number', 'money', 'yesno'] as const)[pick(3)]!, start: pick(4) }),
       () => setThing(m, thing, { unit: 'list', list: { each: (['nothing', 'number', 'money'] as const)[pick(3)]!, entries: [1, 2, 3].slice(pick(4)) } }),
       () => (hasList ? addAction(m, person, pick(2) ? 'count' : 'add') : m), () => limit(m, person, at, pick(3)),
+      () => (m.people[person]!.actions[at] && 'lock' in m.people[person]!.actions[at] ? setAction(m, person, at, { ...m.people[person]!.actions[at], lock: true }) : m),
       () => enough(m, person, at, 1 + pick(3), pick(3) - 1 || 2),
       // the same buttons the screen shows: nothing to count without a list, nothing to look at with only lists
       () => (hasPlain ? addAction(m, person, (['look', 'change', 'set', 'copy'] as Action['do'][])[pick(4)]!) : m), () => (hasPlain ? addAction(m, person, 'change') : m),
