@@ -25,12 +25,14 @@ export class PgLab {
   constructor(connect: () => pg.Client) {
     this.connect = connect;
     this.watcher = connect();
+    this.watcher.on('error', () => undefined);
   }
 
   async open(): Promise<void> {
     await this.watcher.connect();
     for (const _ of TX_IDS) {
       const client = this.connect();
+      client.on('error', () => undefined);   // cleaning up after a failure closes it from the other side
       await client.connect();
       // notice deadlocks quickly instead of after a second. Needs an admin login, and is only about speed.
       await client.query("SET deadlock_timeout = '10ms'").catch(() => undefined);
@@ -44,7 +46,9 @@ export class PgLab {
 
   // Tables with a real primary key, made from the names the scenario uses.
   async setUp(sc: Scenario, steps: Step[]): Promise<void> {
-    const places = keysIn(sc, steps).map((key) => place(sc, key));
+    // a list may still be empty when somebody counts it
+    const lists = steps.flatMap(({ op }) => ('prefix' in op ? [`${op.prefix}1`] : []));
+    const places = [...lists, ...keysIn(sc, steps)].map((key) => place(sc, key));
     const tables = new Map(places.map((p) => [p.table, p]));
     await this.watcher.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public');
     for (const { table, idColumn, column, id } of tables.values()) {
