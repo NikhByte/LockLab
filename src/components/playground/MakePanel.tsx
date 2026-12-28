@@ -56,7 +56,7 @@ function Entries({ thing, onChange }: { thing: Thing; onChange: (list: NonNullab
   const { each, entries } = thing.list!;
   const resize = (n: number) => onChange({ each, entries: Array.from({ length: n }, (_, i) => entries[i] ?? entries.at(-1) ?? (each === 'money' ? 500 : 1)) });
   return <>
-    <Pick label="Each entry has" value={each} options={[{ id: 'nothing', name: 'Nothing else' }, { id: 'number', name: 'A number' }, { id: 'money', name: 'An amount in ₹' }] satisfies { id: Each; name: string }[]}
+    <Pick label="Each entry has" value={each} options={[{ id: 'nothing', name: 'Nothing else' }, { id: 'number', name: 'A number' }, { id: 'money', name: 'Money' }] satisfies { id: Each; name: string }[]}
       onChange={(next) => onChange({ each: next, entries })} />
     <Pick label="Entries at the start" value={String(entries.length)} className="col-span-full" onChange={(n) => resize(Number(n))}
       options={Array.from({ length: LIMITS.entries + 1 }, (_, n) => ({ id: String(n), name: n === 0 ? 'None' : String(n) }))} />

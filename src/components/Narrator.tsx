@@ -3,13 +3,14 @@ import { useEffect, useMemo } from 'react';
 import { LEVEL_ORDER } from '../engine/challenges.ts';
 import { neverGoesBad } from '../engine/orders.ts';
 import { scenarios } from '../engine/scenarios.ts';
+import { TX_IDS } from '../engine/types.ts';
 import { castOf, LEVELS, PROBLEMS } from '../lib/cast.ts';
 import { mineOf } from '../lib/compile.ts';
 import { sameLanes } from '../lib/editSteps.ts';
 import { goalOf } from '../lib/goal.ts';
 import { scrollToId } from '../lib/scrollTo.ts';
 import { smarterOf } from '../lib/smarter.ts';
-import { tell } from '../lib/tell.ts';
+import { list, tell } from '../lib/tell.ts';
 import { useVerdict } from '../lib/useVerdict.ts';
 import { useLabStore, useNow } from '../store/useLabStore.ts';
 import { usePlayground } from '../store/usePlayground.ts';
@@ -77,7 +78,7 @@ export function Narrator() {
   const last = useLabStore((s) => s.history.length - 1);
   const now = useNow();
   const event = now.events.at(-1);
-  const names = Object.values(castOf(scenario).actors).slice(0, 2).map((a) => a.name);
+  const names = TX_IDS.filter((id) => steps.some((s) => s.tx === id)).map((id) => castOf(scenario).actors[id].name);
 
   return (
     <section aria-label="Playback" data-deck
@@ -85,7 +86,7 @@ export function Narrator() {
       <div role="status" className="min-w-0 flex-1 max-lg:max-h-[34dvh] max-lg:overflow-y-auto lg:min-h-21">
         <p className="text-sm text-muted tabular-nums">{cursor === 0 ? 'Ready' : `Step ${cursor} of ${last}`}</p>
         <p className="text-lg leading-snug font-medium text-balance sm:text-xl">
-          {event ? tell(scenario, steps, now) : `${names.join(' and ')} are about to start. Press Next and watch.`}
+          {event ? tell(scenario, steps, now) : `${list(names)} are about to start. Press Next and watch.`}
         </p>
         {event && !event.deadlock && event.anomalies.map((a) => (
           <p key={a} className="mt-1 text-bad"><span className="font-semibold">{PROBLEMS[a].what}</span> <span className="text-sm">The name for this is a {PROBLEMS[a].term}.</span></p>

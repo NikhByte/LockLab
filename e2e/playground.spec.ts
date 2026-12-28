@@ -64,7 +64,7 @@ test('make a movie booking from nothing, watch it break, and fix it', async ({ p
 });
 
 test('every template can be picked, and each one goes wrong and has a fix', async ({ page }) => {
-  for (const name of ['The last seat', 'The one-time coupon', 'The shared wallet', 'The last admin', 'The changing price', 'Money both ways']) {
+  for (const name of ['The last seat', 'The one-time coupon', 'The shared wallet', 'The last admin', 'The full class', 'The free gift', 'The changing price', 'Money both ways']) {
     if (await button(page, 'New scenario').isVisible()) await button(page, 'New scenario').click();
     await page.getByRole('main').getByRole('button', { name: new RegExp(name) }).click();
     await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
@@ -74,7 +74,7 @@ test('every template can be picked, and each one goes wrong and has a fix', asyn
     await expect(page.getByText(/^All \d+ go well$/)).toBeVisible();
     await button(page, 'Make it').click();
   }
-  await expect(mine(page).getByRole('listitem')).toHaveCount(7);   // six and the new button
+  await expect(mine(page).getByRole('listitem')).toHaveCount(9);   // eight and the new button
 });
 
 test('the picture follows every change, and undo takes it back', async ({ page }) => {
@@ -113,6 +113,45 @@ test('a rule nobody can keep is spotted', async ({ page }) => {
   await button(page, 'Rule').click();
   await page.getByLabel('This much').fill('9');
   await expect(page.getByText('This breaks even when people go one at a time.')).toBeVisible();
+});
+
+test('make a list, count only the big orders, and take the key to it', async ({ page }) => {
+  await button(page, /^Start from nothing/).click();
+  await button(page, 'Data').click();
+  await page.getByLabel('Name').fill('Orders');
+  await page.getByLabel('Kind').selectOption('A list');
+  await page.getByLabel('Each entry has').selectOption('Money');
+  await page.getByLabel('Entries at the start').selectOption('2');
+  await page.getByLabel('Entry 2 (₹)').fill('1200');
+
+  await page.getByRole('button', { name: /^Steps/ }).click();
+  for (const who of ['Person 1', 'Person 2']) {
+    await button(page, who).click();
+    const add = page.getByRole('group', { name: `Add a step for ${who}` });
+    await expect(add.getByRole('button')).toHaveCount(2);   // only what makes sense for a list
+    await add.getByRole('button', { name: 'Count' }).click();
+    await page.getByRole('switch', { name: 'Only count the big ones' }).check();
+    await page.getByLabel('This much or more (₹)').fill('1000');
+    await add.getByRole('button', { name: 'Add to list' }).click();
+    await page.getByLabel('An entry of (₹)').fill('1500');
+    await page.getByLabel('When').selectOption('Only if Orders had at most…');
+    await page.getByLabel('At most').fill('1');
+  }
+  await button(page, 'Rule').click();
+  await page.getByLabel('Must be').selectOption('at most');
+  await page.getByLabel('This much').fill('3');
+  await expect(page.getByText('Orders must have at most 3 entries.')).toBeVisible();
+
+  await button(page, 'Watch it go wrong').click();
+  await toTheEnd(page);
+  await expect(goal(page)).toHaveAttribute('data-goal', 'broken');
+  await expect(goal(page)).toContainText('4 entries');
+  await button(page, 'Fix it').first().click();
+  await page.getByRole('switch', { name: 'Smarter steps' }).check();
+  await expect(page.getByText(/^All \d+ go well$/)).toBeVisible();
+  await expect(picture(page).getByRole('article', { name: 'Orders' })).toContainText('The keyFree');
+  await toTheEnd(page);
+  await expect(goal(page)).toHaveAttribute('data-goal', 'kept');
 });
 
 test('scenarios survive a reload, and a deleted one can come back', async ({ page }) => {

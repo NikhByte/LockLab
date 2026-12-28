@@ -4,13 +4,13 @@ import { castOf } from '../lib/cast.ts';
 import { stepStatuses, type StepStatus } from '../lib/progress.ts';
 import { useLabStore, useNow } from '../store/useLabStore.ts';
 
-function look(op: Op): { icon: LucideIcon; word: string } {
+function look(op: Op, isNew: boolean): { icon: LucideIcon; word: string } {
   switch (op.kind) {
     case 'BEGIN': return { icon: Play, word: 'Start' };
     case 'READ': return { icon: Eye, word: 'Look' };
     case 'READ_FOR_UPDATE': return { icon: Lock, word: 'Lock' };
     case 'RANGE_READ': return { icon: ListChecks, word: 'Count' };
-    case 'WRITE': return { icon: Pencil, word: 'Change' };
+    case 'WRITE': return isNew ? { icon: Plus, word: 'Add' } : { icon: Pencil, word: 'Change' };
     case 'INCREMENT': return op.by < 0 ? { icon: Minus, word: 'Take' } : { icon: Plus, word: 'Add' };
     case 'COMMIT': return { icon: Check, word: 'Finish' };
     case 'ROLLBACK': return { icon: CircleX, word: 'Fail' };
@@ -49,7 +49,7 @@ export function Track() {
           <ol className="relative grid flex-1 auto-cols-fr grid-flow-col before:absolute before:inset-x-0 before:top-6 before:h-px before:bg-edge/60">
             {steps.map((step, i) => {
               if (step.tx !== id) return <li key={step.id} aria-hidden="true" />;
-              const { icon: Icon, word } = look(step.op);
+              const { icon: Icon, word } = look(step.op, 'key' in step.op && !(step.op.key in scenario.rows));
               const status = statuses.get(step.id)!;
               const target = momentOf(step.id);
               return (
