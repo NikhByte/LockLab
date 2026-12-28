@@ -45,7 +45,7 @@ export default function App({ linkBrokenAtStart }: { linkBrokenAtStart: boolean 
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-3 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <a href="#main" className="btn btn-main fixed top-2 left-2 z-30 not-focus:sr-only">Skip to the story</a>
         <div className="flex min-w-0 items-center gap-2.5">
-          <img src="/favicon.svg" alt="" width="36" height="36" className="rounded-lg" />
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="36" height="36" className="rounded-lg" />
           <p className="min-w-0 leading-tight">
             <span className="block text-lg font-semibold">LockLab</span>
             <span className="block text-sm text-muted max-[23rem]:hidden">Watch data go wrong<span className="max-sm:hidden">, one step at a time</span></span>
