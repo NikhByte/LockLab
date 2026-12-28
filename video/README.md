@@ -5,9 +5,9 @@ Made with [Remotion](https://www.remotion.dev). Every state, sentence and number
 ```bash
 npm install        # in the main folder too, once
 npm run dev        # open the preview
-npm run readme     # out/readme-demo.mp4, 1920x1080
-npm run social     # out/social-demo.mp4, 1080x1920
-npm run gif        # out/readme.gif, 15 seconds
+npm run readme     # renders/locklab-wide.mp4, 1920x1080
+npm run social     # renders/locklab-vertical.mp4, 1080x1920
+npm run gif        # renders/locklab.gif, 15 seconds
 ```
 
 - `src/Film.tsx`: the 22 scenes in order, with their lengths

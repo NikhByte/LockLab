@@ -165,7 +165,7 @@ Done when someone can test the last seat in a cinema without reading anything fi
 
 - [x] Compare results with a real PostgreSQL and [write them up](REAL-DATABASES.md)
 - [x] Deploy
-- [ ] Record a short demo
+- [x] Record a [short demo](../video)
 - [x] MySQL mode, compared with a real one
 
 ## Differences from PostgreSQL, on purpose

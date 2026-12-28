@@ -4,11 +4,15 @@
 
 See what goes wrong when two people touch the same data at the same moment. Press Next, watch it break, then fix it.
 
-![The double spend: two cash machines each hand out ₹5,000 from an account that only held ₹5,000](docs/screenshot.png)
+[![Fifteen seconds of LockLab: two cash machines pay out the same ₹5,000, 240 of 252 timings go wrong, and one level of protection stops it](video/renders/locklab.gif)](video/renders/locklab-wide.mp4)
+
+Watch the whole demo in 80 seconds: [wide](video/renders/locklab-wide.mp4) or [vertical](video/renders/locklab-vertical.mp4).
 
 Six short stories, each one a real database bug: a double spend, a failed payment, a moving price, a surprise order, an empty hospital and two stuck transfers. Every step is told in one plain sentence. No database knowledge needed.
 
 Under the hood it runs a small transaction engine in the browser, with row versions, locks, a lock queue and deadlock detection. The pictures show what that engine really does. No backend, no login.
+
+![The double spend: two cash machines each hand out ₹5,000 from an account that only held ₹5,000](docs/screenshot.png)
 
 ## Test your own case
 
@@ -106,5 +110,6 @@ The browser tests use the Chrome installed on your machine.
 - `src/store`: the list of states and the cursor
 - `src/lib`: the words for each story, the picture as data, SQL text, step editing, share links
 - `src/components`: the interface
+- `video`: the demo video, made with Remotion from the same engine
 
 [How it works](docs/ARCHITECTURE.md) explains the engine in more detail.

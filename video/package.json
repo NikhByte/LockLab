@@ -24,9 +24,9 @@
   "scripts": {
     "dev": "remotion studio",
     "check": "tsc",
-    "readme": "remotion render ReadmeDemo out/readme-demo.mp4",
-    "social": "remotion render SocialDemo out/social-demo.mp4",
-    "gif": "remotion render ReadmeGif out/readme.gif --codec=gif --scale=0.5 --every-nth-frame=2"
+    "readme": "remotion render ReadmeDemo renders/locklab-wide.mp4 --color-space=bt709 --crf=21",
+    "social": "remotion render SocialDemo renders/locklab-vertical.mp4 --color-space=bt709 --crf=21",
+    "gif": "remotion render ReadmeGif renders/locklab.gif --codec=gif --scale=0.5 --every-nth-frame=2"
   },
   "allowScripts": {
     "esbuild": false
