@@ -96,8 +96,8 @@ function Line({ wire, from, to, t, isNew, chip, rest }: { wire: Wire; from: Poin
   return {
     line: <path key={`${wire.tx}${wire.to}`} d={d} fill="none" stroke={color} strokeWidth={wire.kind === 'idle' ? 4 : 8} strokeLinecap="round" pathLength={dashed ? undefined : 1}
       strokeDasharray={dashed ? '4 20' : grow < 1 ? `${grow} 1` : undefined} strokeDashoffset={dashed ? -frame * 1.4 : 0} />,
-    chip: moving ? <div key="m" style={{ ...bubble, left: dot.x, top: dot.y, translate: '-50% -50%', zIndex: 5 }}>{wire.label}</div>
-      : chip && Icon ? <div key="c" style={{ ...bubble, [dir > 0 ? 'left' : 'right']: dir > 0 ? from.x - 30 : undefined, ...(dir < 0 && { right: undefined, left: from.x + 30, translate: '-100% -50%' }), ...(dir > 0 && { translate: '0% -50%' }), top: rest, scale: 0.6 + snap(isNew ? t : 99, 0) * 0.4, zIndex: 5 }}><Icon size={32} strokeWidth={2.6} />{wire.label}</div> : null,
+    chip: moving ? <div key={`moving ${wire.tx}${wire.to}`} style={{ ...bubble, left: dot.x, top: dot.y, translate: '-50% -50%', zIndex: 5 }}>{wire.label}</div>
+      : chip && Icon ? <div key={`label ${wire.tx}${wire.to}`} style={{ ...bubble, [dir > 0 ? 'left' : 'right']: dir > 0 ? from.x - 30 : undefined, ...(dir < 0 && { right: undefined, left: from.x + 30, translate: '-100% -50%' }), ...(dir > 0 && { translate: '0% -50%' }), top: rest, scale: 0.6 + snap(isNew ? t : 99, 0) * 0.4, zIndex: 5 }}><Icon size={32} strokeWidth={2.6} />{wire.label}</div> : null,
   };
 }
 
