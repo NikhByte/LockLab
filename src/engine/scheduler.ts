@@ -1,12 +1,12 @@
-import { passes, type AnomalyName, type EngineState, type LabEvent, type Level, type Lock, type Op, type ReadRecord, type Step, type Tx, type TxId, type Version } from './types.ts';
+import { passes, type AnomalyName, type Db, type EngineState, type LabEvent, type Level, type Lock, type Op, type ReadRecord, type Step, type Tx, type TxId, type Version } from './types.ts';
 import { committedAt, isDead, latestCommitted, visibleVersion } from './mvcc.ts';
-import { acquire, blockers, covers, releaseAll } from './locks.ts';
+import { acquire, blockers, covers, release, releaseAll } from './locks.ts';
 import { findCycle, waitForEdges } from './deadlock.ts';
 import { checkLostUpdate, checkRead, checkWriteSkew } from './anomalies.ts';
 
-export function createState(rows: Record<string, number>, steps: Step[], level: Level): EngineState {
+export function createState(rows: Record<string, number>, steps: Step[], level: Level, db: Db = 'postgres'): EngineState {
   return {
-    level, todo: steps, txs: {}, held: [], queue: [], reads: [], commitSeq: 0, events: [],
+    db, level, todo: steps, txs: {}, held: [], queue: [], reads: [], commitSeq: 0, events: [],
     versions: Object.entries(rows).map(([key, value], i) => ({ id: i + 1, key, value, by: 'SETUP' })),
   };
 }
@@ -24,6 +24,9 @@ function lockFor(level: Level, tx: TxId, op: Op): Lock | null {
       return null;
   }
 }
+
+const newest = (s: EngineState, key: string) => s.versions.findLast((v) => v.key === key && !isDead(s, v));
+const lastFinal = (s: EngineState, tx: Tx, key: string) => s.versions.findLast((v) => v.key === key && (v.by === tx.id || committedAt(s, v) !== null));
 
 function abort(s: EngineState, tx: Tx): void {
   tx.status = 'ABORTED';
@@ -61,25 +64,37 @@ function advance(s: EngineState): EngineState {
     snapshotSeq: null, commitSeq: null, notes: {},
   });
   const finish = () => { s.todo = s.todo.filter((st) => st.id !== next.id); };
+  const tooLow = (op: Extract<Op, { kind: 'INCREMENT' }>, now: number) => {
+    finish();
+    if (op.as) tx.notes[op.as] = 0;
+    return say(tx.id, 'SKIPPED', `${tx.id} updates 0 rows: ${op.key} is ${now}, needs at least ${op.min}.`);
+  };
 
   if (tx.status === 'COMMITTED' || tx.status === 'ABORTED') {
     finish();
     return say(tx.id, 'SKIPPED', `${tx.id} is already finished, so this step does nothing.`);
   }
 
-  // 2. RR takes its photo at the first real statement, not at BEGIN
-  if (s.level === 'REPEATABLE_READ' && !['BEGIN', 'COMMIT', 'ROLLBACK'].includes(op.kind)) {
-    tx.snapshotSeq ??= s.commitSeq;
-  }
-
-  // 3. app-side "if" check: runs in your code, so it happens before the DB is even asked
+  // 2. app-side "if" check: runs in your code, so it happens before the DB is even asked
   if ((op.kind === 'WRITE' || op.kind === 'INCREMENT') && op.onlyIf && !passes(op.onlyIf, tx.notes)) {
     finish();
     return say(tx.id, 'SKIPPED', `${tx.id} skips the write to ${op.key}: its check on "${op.onlyIf.note}" failed.`);
   }
 
+  // 3. RR takes its photo at the first real statement, not at BEGIN. MySQL waits for the first plain read.
+  const takesPhoto = s.db === 'mysql' ? op.kind === 'READ' || op.kind === 'RANGE_READ' : !['BEGIN', 'COMMIT', 'ROLLBACK'].includes(op.kind);
+  if (s.level === 'REPEATABLE_READ' && takesPhoto) tx.snapshotSeq ??= s.commitSeq;
+
+  // PostgreSQL first looks for the row without locking it. Too low already? Then there is nothing to change or to wait for.
+  const hasWaited = s.queue.some((q) => q.tx === tx.id);
+  if (op.kind === 'INCREMENT' && op.min !== undefined && s.db === 'postgres' && s.level !== 'SERIALIZABLE' && !hasWaited) {
+    const seen = (s.level === 'READ_UNCOMMITTED' ? lastFinal(s, tx, op.key) : visibleVersion(s, tx, op.key))?.value ?? 0;
+    if (seen < op.min) return tooLow(op, seen);
+  }
+
   // 4. get the lock, or wait
   const want = lockFor(s.level, tx.id, op);
+  const hadIt = want !== null && s.held.some((l) => l.tx === tx.id && l.mode === 'X' && l.key === want.key);
   if (want && !acquire(s, want)) {
     tx.status = 'BLOCKED';
     const edges = waitForEdges(s);
@@ -100,8 +115,8 @@ function advance(s: EngineState): EngineState {
     return say(tx.id, 'BLOCKED', `${tx.id} wants ${want.mode === 'S' ? 'a shared' : 'an exclusive'} lock on ${want.key} but has to wait for ${blockers(s, want).join(', ')}.`);
   }
 
-  // 5. RR only: did someone commit a newer version after my photo?
-  if (s.level === 'REPEATABLE_READ' && want) {
+  // 5. RR on PostgreSQL: did someone commit a newer version after my photo? MySQL doesn't check, and changes the newest one.
+  if (s.level === 'REPEATABLE_READ' && s.db === 'postgres' && want) {
     const newest = latestCommitted(s, want.key);
     if (newest && newest.by !== tx.id && committedAt(s, newest)! > tx.snapshotSeq!) {
       abort(s, tx);
@@ -119,7 +134,8 @@ function advance(s: EngineState): EngineState {
       return say(tx.id, 'OK', `${tx.id} begins.`);
 
     case 'READ': case 'READ_FOR_UPDATE': {
-      const v = visibleVersion(s, tx, op.key);
+      // on MySQL a locking read always gets the newest row, even when the photo shows an older one
+      const v = op.kind === 'READ_FOR_UPDATE' && s.db === 'mysql' ? newest(s, op.key) : visibleVersion(s, tx, op.key);
       tx.notes[op.as] = v?.value ?? 0;
       const rec: ReadRecord = { tx: tx.id, range: null, min: 0, seen: v ? { [op.key]: v.id } : {} };
       const bad = checkRead(s, tx, rec);
@@ -148,10 +164,13 @@ function advance(s: EngineState): EngineState {
 
     case 'INCREMENT': {
       // re-reads the newest row AFTER getting the lock, so it can't be stale
-      const now = s.versions.findLast((v) => v.key === op.key && !isDead(s, v))?.value ?? 0;
-      const ok = op.min === undefined || now >= op.min;
-      if (op.as) tx.notes[op.as] = ok ? 1 : 0;
-      if (!ok) return say(tx.id, 'SKIPPED', `${tx.id} updates 0 rows: ${op.key} is ${now}, needs at least ${op.min}.`);
+      const now = newest(s, op.key)?.value ?? 0;
+      if (op.min !== undefined && now < op.min) {
+        // up to RC, MySQL lets go of a row it locked but didn't change
+        if (s.db === 'mysql' && !hadIt && (s.level === 'READ_UNCOMMITTED' || s.level === 'READ_COMMITTED')) release(s, tx.id, op.key);
+        return tooLow(op, now);
+      }
+      if (op.as) tx.notes[op.as] = 1;
       addVersion(op.key, now + op.by);
       return say(tx.id, 'OK', `${tx.id} changes ${op.key} from ${now} to ${now + op.by} (not committed yet).`);
     }

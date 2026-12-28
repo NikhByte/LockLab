@@ -41,6 +41,15 @@ export function acquire(s: EngineState, want: Lock): boolean {
 export function releaseAll(s: EngineState, tx: TxId): void {
   s.held = s.held.filter((l) => l.tx !== tx);
   s.queue = s.queue.filter((l) => l.tx !== tx);
+  wakeUp(s);
+}
+
+export function release(s: EngineState, tx: TxId, key: string): void {
+  s.held = s.held.filter((l) => l.tx !== tx || l.key !== key);
+  wakeUp(s);
+}
+
+function wakeUp(s: EngineState): void {
   for (const q of s.queue) {
     const waiter = s.txs[q.tx];
     if (waiter && blockers(s, q).length === 0) waiter.status = 'ACTIVE';

@@ -1,7 +1,7 @@
 import { committedRows } from './mvcc.ts';
 import { createState, runToEnd } from './scheduler.ts';
 import type { Scenario } from './scenarios.ts';
-import type { Level, Step, TxId } from './types.ts';
+import type { Db, Level, Step, TxId } from './types.ts';
 
 // A race condition only bites in some orders. So a fix is only a fix if it holds
 // in all of them, not just in the order on screen.
@@ -61,9 +61,9 @@ export function ordersOf(steps: Step[], limit: number): Generator<Step[]> {
 
 type Ending = { order: Step[]; bad: boolean; kickedOut: boolean };
 
-function* endings(scenario: Scenario, steps: Step[], level: Level, limit: number): Generator<Ending> {
+function* endings(scenario: Scenario, steps: Step[], level: Level, limit: number, db: Db): Generator<Ending> {
   for (const order of ordersOf(steps, limit)) {
-    const end = runToEnd(createState(scenario.rows, order, level));
+    const end = runToEnd(createState(scenario.rows, order, level, db));
     const asked = new Set(order.filter((s) => s.op.kind === 'ROLLBACK').map((s) => s.tx));
     const kickedOut = Object.values(end.txs).some((t) => t.status === 'ABORTED' && !asked.has(t.id));
     const stuck = end.events.at(-1)?.kind === 'STUCK';
@@ -73,9 +73,9 @@ function* endings(scenario: Scenario, steps: Step[], level: Level, limit: number
   }
 }
 
-export function tryOrders(scenario: Scenario, steps: Step[], level: Level, limit = 1000): OrderReport {
+export function tryOrders(scenario: Scenario, steps: Step[], level: Level, limit = 1000, db: Db = 'postgres'): OrderReport {
   const report: OrderReport = { total: countOrders(steps), tried: 0, bad: 0, kickedOut: 0, example: null };
-  for (const { order, bad, kickedOut } of endings(scenario, steps, level, limit)) {
+  for (const { order, bad, kickedOut } of endings(scenario, steps, level, limit, db)) {
     report.tried++;
     if (kickedOut) report.kickedOut++;
     if (bad) { report.bad++; report.example ??= order; }
@@ -84,7 +84,7 @@ export function tryOrders(scenario: Scenario, steps: Step[], level: Level, limit
 }
 
 // Same question, but it stops at the first bad one.
-export function neverGoesBad(scenario: Scenario, steps: Step[], level: Level, limit = 1000): boolean {
-  for (const { bad } of endings(scenario, steps, level, limit)) if (bad) return false;
+export function neverGoesBad(scenario: Scenario, steps: Step[], level: Level, limit = 1000, db: Db = 'postgres'): boolean {
+  for (const { bad } of endings(scenario, steps, level, limit, db)) if (bad) return false;
   return true;
 }

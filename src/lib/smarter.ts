@@ -1,7 +1,7 @@
 import { judge, rewrites } from '../engine/challenges.ts';
 import { neverGoesBad } from '../engine/orders.ts';
 import type { Scenario } from '../engine/scenarios.ts';
-import type { Step } from '../engine/types.ts';
+import type { Db, Step } from '../engine/types.ts';
 import { castOf } from './cast.ts';
 import { lanesOf, mineOf, takeTurns } from './compile.ts';
 import { problemsIn, type Action, type Mine, type Person } from './mine.ts';
@@ -51,8 +51,8 @@ function lockAllFirst(p: Person, order: string[], isList: (id: string) => boolea
   return { ...p, actions: [...touched.map(lock), ...rest] };
 }
 
-function findFor(sc: Scenario, mine: Mine): Smarter | null {
-  if (neverGoesBad(sc, sc.steps, sc.startLevel)) return null;   // nothing to fix
+function findFor(sc: Scenario, mine: Mine, db: Db): Smarter | null {
+  if (neverGoesBad(sc, sc.steps, sc.startLevel, undefined, db)) return null;   // nothing to fix
   const order = mine.things.map((t) => t.id);
   const onlyCounts = mine.people.every((p) => p.actions.every((a) => a.do !== 'look')) && mine.people.some((p) => p.actions.some((a) => a.do === 'count'));
   const ideas: [string, (p: Person) => Person][] = [
@@ -64,17 +64,17 @@ function findFor(sc: Scenario, mine: Mine): Smarter | null {
     const better = { ...mine, people: mine.people.map(improve) };
     if (problemsIn(better).length > 0) continue;
     const steps = takeTurns(lanesOf(better));
-    const { safe, report } = judge(sc, steps, sc.startLevel);
+    const { safe, report } = judge(sc, steps, sc.startLevel, db);
     if (safe && report.kickedOut === 0) return { steps, text };
   }
   return null;
 }
 
-const found = new WeakMap<Scenario, Smarter | null>();
+const found: Record<Db, WeakMap<Scenario, Smarter | null>> = { postgres: new WeakMap(), mysql: new WeakMap() };
 
-export function smarterOf(sc: Scenario): Smarter | null {
+export function smarterOf(sc: Scenario, db: Db = 'postgres'): Smarter | null {
   const mine = mineOf(sc);
   if (!mine) return { steps: rewrites[sc.id]!.solution, text: castOf(sc).better };
-  if (!found.has(sc)) found.set(sc, findFor(sc, mine));
-  return found.get(sc)!;
+  if (!found[db].has(sc)) found[db].set(sc, findFor(sc, mine, db));
+  return found[db].get(sc)!;
 }

@@ -3,6 +3,10 @@ export type TxId = (typeof TX_IDS)[number];
 export type Level =
   | 'READ_UNCOMMITTED' | 'READ_COMMITTED' | 'REPEATABLE_READ' | 'SERIALIZABLE';
 
+// The two follow the same idea with different rules. Every difference is marked in scheduler.ts.
+export const DBS = ['postgres', 'mysql'] as const;
+export type Db = (typeof DBS)[number];
+
 // The app's own check on something it saved earlier.
 export type Check = { note: string } & ({ atLeast: number; atMost?: undefined } | { atMost: number; atLeast?: undefined });
 
@@ -63,6 +67,7 @@ export type LabEvent = {
 };
 
 export type EngineState = {
+  db: Db;
   level: Level;
   todo: Step[];
   versions: Version[];           // append-only, so newest is always last

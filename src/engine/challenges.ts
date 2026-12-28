@@ -2,7 +2,7 @@ import { committedRows } from './mvcc.ts';
 import { neverGoesBad, tryOrders, type OrderReport } from './orders.ts';
 import { createState, runToEnd } from './scheduler.ts';
 import type { Scenario } from './scenarios.ts';
-import type { Level, Op, Step, TxId } from './types.ts';
+import type { Db, Level, Op, Step, TxId } from './types.ts';
 
 export const LEVEL_ORDER: Level[] = ['READ_UNCOMMITTED', 'READ_COMMITTED', 'REPEATABLE_READ', 'SERIALIZABLE'];
 
@@ -92,10 +92,10 @@ export type Verdict = {
 };
 
 // One good run proves nothing. This looks at every order.
-export function judge(scenario: Scenario, steps: Step[], level: Level): Verdict {
-  const report = tryOrders(scenario, steps, level);
+export function judge(scenario: Scenario, steps: Step[], level: Level, db: Db = 'postgres'): Verdict {
+  const report = tryOrders(scenario, steps, level, undefined, db);
   const sameJob = steps === scenario.steps || doesSameJob(scenario, steps);
   const safe = report.bad === 0 && sameJob;
   const weaker = safe ? LEVEL_ORDER.slice(0, LEVEL_ORDER.indexOf(level)) : [];
-  return { report, safe, sameJob, enough: weaker.find((l) => neverGoesBad(scenario, steps, l)) ?? null };
+  return { report, safe, sameJob, enough: weaker.find((l) => neverGoesBad(scenario, steps, l, undefined, db)) ?? null };
 }

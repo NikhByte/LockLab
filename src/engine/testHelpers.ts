@@ -6,7 +6,7 @@ export function makeTx(id: TxId, extra: Partial<Tx> = {}): Tx {
 
 export function makeState(level: Level, extra: Partial<EngineState> = {}): EngineState {
   return {
-    level, todo: [], versions: [], held: [], queue: [], reads: [], commitSeq: 0, events: [],
+    db: 'postgres', level, todo: [], versions: [], held: [], queue: [], reads: [], commitSeq: 0, events: [],
     txs: { T1: makeTx('T1'), T2: makeTx('T2'), T3: makeTx('T3'), T4: makeTx('T4') },
     ...extra,
   };
