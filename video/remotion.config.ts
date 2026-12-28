@@ -7,7 +7,7 @@ Config.setOverwriteOutput(true);
 
 // The video uses LockLab's own engine and words from ../src. Those files must share this folder's icons and React.
 const here = process.cwd();
-Config.overrideWebpackConfig((config) => ({
+Config.overrideBundlerConfig((config) => ({
   ...config,
   resolve: {
     ...config.resolve,
