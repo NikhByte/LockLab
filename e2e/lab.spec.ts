@@ -257,3 +257,18 @@ test('the same story can be played by the rules of MySQL', async ({ page, contex
   await expect(other.getByRole('button', { name: 'MySQL' })).toHaveAttribute('aria-pressed', 'true');
   await other.close();
 });
+
+test('it opens in light mode even on a dark device, and remembers who prefers dark', async ({ page }) => {
+  const look = () => page.evaluate(() => [getComputedStyle(document.body).backgroundColor, document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!.content]);
+  const light = ['rgb(233, 231, 226)', '#e9e7e2'], dark = ['rgb(10, 13, 20)', '#0a0d14'];
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.reload();
+  expect(await look()).toEqual(light);
+  await page.getByRole('button', { name: 'Dark mode' }).click();
+  expect(await look()).toEqual(dark);
+  await page.reload();
+  expect(await look()).toEqual(dark);
+  await page.getByRole('button', { name: 'Light mode' }).click();
+  await page.reload();
+  expect(await look()).toEqual(light);
+});

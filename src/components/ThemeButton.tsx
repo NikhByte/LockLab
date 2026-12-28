@@ -3,11 +3,9 @@ import { Moon, Sun } from 'lucide-react';
 
 type Theme = 'light' | 'dark';
 
-const current = (): Theme => {
-  const chosen = document.documentElement.dataset.theme;
-  if (chosen === 'light' || chosen === 'dark') return chosen;
-  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-};
+// Light unless somebody chose dark, whatever their device is set to.
+const current = (): Theme => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+const BAR: Record<Theme, string> = { light: '#e9e7e2', dark: '#0a0d14' };   // the browser's own bar on phones
 
 export function ThemeButton() {
   const [theme, setTheme] = useState(current);
@@ -15,6 +13,7 @@ export function ThemeButton() {
 
   const flip = () => {
     document.documentElement.dataset.theme = next;   // index.html reads the saved choice before the first paint
+    document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!.content = BAR[next];
     try { localStorage.setItem('locklab-theme', next); } catch { /* fine, it lasts for this visit */ }
     setTheme(next);
   };

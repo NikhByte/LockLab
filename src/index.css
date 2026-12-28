@@ -4,7 +4,7 @@
 @import "@fontsource-variable/geist-mono";
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;                      /* for everyone, until somebody presses the button */
 
   --bg: light-dark(#e9e7e2, #0a0d14);
   --stage: light-dark(#f5f4f0, #10151f);     /* where the picture sits */
@@ -29,7 +29,6 @@
   --bad: light-dark(#b3261a, #ff8a80);
   --good: light-dark(#1b6b36, #62d492);
 }
-:root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 
 @theme inline {
