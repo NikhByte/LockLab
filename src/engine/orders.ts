@@ -53,11 +53,16 @@ function* randomOrders(lanes: Step[][], howMany: number): Generator<Step[]> {
   }
 }
 
+// Every order, or a fixed random sample when there are more than the limit.
+export function ordersOf(steps: Step[], limit: number): Generator<Step[]> {
+  const lanes = lanesOf(steps);
+  return countOrders(steps) <= limit ? everyOrder(lanes) : randomOrders(lanes, limit);
+}
+
 type Ending = { order: Step[]; bad: boolean; kickedOut: boolean };
 
 function* endings(scenario: Scenario, steps: Step[], level: Level, limit: number): Generator<Ending> {
-  const lanes = lanesOf(steps);
-  for (const order of countOrders(steps) <= limit ? everyOrder(lanes) : randomOrders(lanes, limit)) {
+  for (const order of ordersOf(steps, limit)) {
     const end = runToEnd(createState(scenario.rows, order, level));
     const asked = new Set(order.filter((s) => s.op.kind === 'ROLLBACK').map((s) => s.tx));
     const kickedOut = Object.values(end.txs).some((t) => t.status === 'ABORTED' && !asked.has(t.id));

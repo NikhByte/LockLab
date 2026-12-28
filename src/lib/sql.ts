@@ -10,7 +10,8 @@ export type SqlLine = {
 
 const literal = (id: string) => (/^\d+$/.test(id) ? id : `'${id}'`);
 
-function place(sc: Scenario, key: string) {
+// Where a row lives: which table, which column, and its id as SQL.
+export function place(sc: Scenario, key: string) {
   const exact = sc.tables[key];
   if (exact?.id !== undefined) return { ...exact, id: String(exact.id) };
   const colon = key.indexOf(':') + 1;
