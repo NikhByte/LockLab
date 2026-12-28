@@ -1,5 +1,7 @@
 # LockLab
 
+**[Open LockLab](https://nikhbyte.github.io/LockLab/)**
+
 See what goes wrong when two people touch the same data at the same moment. Press Next, watch it break, then fix it.
 
 ![The double spend: two cash machines each hand out ₹5,000 from an account that only held ₹5,000](docs/screenshot.png)
