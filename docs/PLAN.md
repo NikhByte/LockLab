@@ -1,6 +1,6 @@
 # Build plan
 
-LockLab runs two or three database transactions side by side, one step at a time. You see which row version each one reads, who is waiting for whom, and which rule breaks. Then you change the isolation level or rewrite the steps and see it fixed.
+LockLab runs two to four database transactions side by side, one step at a time. You see which row version each one reads, who is waiting for whom, and which rule breaks. Then you change the isolation level or rewrite the steps and see it fixed.
 
 Everything runs in the browser. There is no backend and no login.
 
@@ -131,8 +131,8 @@ A scenario has four parts:
 
 | Part | What you decide | Example |
 | --- | --- | --- |
-| People | two or three names | Rahul, Priya |
-| Data | up to five things, each a number, money, or yes/no, with a starting value | Seats left: 1, Tickets sold: 0 |
+| People | two to four names | Rahul, Priya |
+| Data | up to five things, each a number, money, yes/no or a list, with a starting value | Seats left: 1, Tickets sold: 0 |
 | Steps | what each one does, in order | look at Seats left, take 1 if there was at least 1 |
 | Rule | what must be true at the end | Seats left + Tickets sold is exactly 1 |
 
@@ -157,15 +157,16 @@ Build order:
 - [x] Save in this browser, copy a link, copy as SQL
 - [x] Browser tests that build a scenario from nothing
 
-Left out for now: counting a whole list (the surprise order story) and more than three people. Three people with six steps each already have millions of timings, so those are sampled.
+Added later: lists that can be counted and added to, and a fourth person. Three people with six steps each already have millions of timings, so those are sampled.
 
 Done when someone can test the last seat in a cinema without reading anything first.
 
 ### Later
 
-- [x] Compare results with a real PostgreSQL and [write them up](POSTGRES.md)
-- [ ] Deploy and record a short demo
-- [ ] MySQL comparison mode
+- [x] Compare results with a real PostgreSQL and [write them up](REAL-DATABASES.md)
+- [x] Deploy
+- [ ] Record a short demo
+- [x] MySQL mode, compared with a real one
 
 ## Differences from PostgreSQL, on purpose
 

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { doesSameJob, judge, LEVEL_ORDER, rewrites } from './challenges.ts';
+import { tryOrders } from './orders.ts';
 import { deadlock, lostUpdate, scenarios, writeSkew } from './scenarios.ts';
 import type { Step } from './types.ts';
 
@@ -54,4 +55,17 @@ test('locking the doctors in opposite order swaps write skew for a deadlock', ()
 test('a forgotten finish leaves people waiting, and that counts as going wrong', () => {
   const steps = deadlock.steps.filter((s) => !(s.tx === 'T1' && s.op.kind === 'COMMIT'));
   expect(judge(deadlock, steps, 'READ_COMMITTED').safe).toBe(false);
+});
+
+test('MySQL differs from PostgreSQL in one story and one level: its snapshot does not stop the double spend', () => {
+  const differs = scenarios.flatMap((sc) => LEVEL_ORDER.filter((level) =>
+    tryOrders(sc, sc.steps, level, 1000, 'postgres').bad > 0 !== tryOrders(sc, sc.steps, level, 1000, 'mysql').bad > 0).map((level) => [sc.id, level]));
+  expect(differs).toEqual([['lost-update', 'REPEATABLE_READ']]);
+});
+
+test('the smarter steps hold on MySQL too', () => {
+  for (const sc of scenarios) {
+    const { level, solution } = rewrites[sc.id]!;
+    for (const at of LEVEL_ORDER.slice(LEVEL_ORDER.indexOf(level), 3)) expect([sc.id, at, judge(sc, solution, at, 'mysql').safe]).toEqual([sc.id, at, true]);
+  }
 });

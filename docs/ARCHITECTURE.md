@@ -9,7 +9,7 @@
 ```mermaid
 flowchart LR
   S[Scenario and steps] --> R[runAll]
-  L[Isolation level] --> R
+  L[Isolation level and database] --> R
   R --> H[List of states]
   H --> C[Cursor]
   C --> SC[sceneOf: who acts, what moves, who waits]
@@ -27,7 +27,7 @@ flowchart TD
   W --> D{Loop in the wait-for graph?}
   D -- yes --> V[Roll back the youngest, look again]
   D -- no --> E
-  B -- yes --> C{Repeatable read, and the row changed after the snapshot?}
+  B -- yes --> C{Repeatable read on PostgreSQL, and the row changed after the snapshot?}
   C -- yes --> X[Roll back]
   C -- no --> G[Run the step and check for anomalies]
   V --> E[New state]
@@ -49,6 +49,10 @@ Go from newest to oldest and take the first version that passes:
 6. Otherwise: take it.
 
 Rolling back needs no undo. The transaction is marked as aborted and its versions stop being visible.
+
+## PostgreSQL or MySQL
+
+Both keep versions and take locks, so there is one engine. The state knows whose rules apply (`db`), and `scheduler.ts` asks in five places: when the snapshot is taken, whether a write over a newer row is refused, what a locking read shows, whether an update that finds too little waits first, and whether it lets go of the row afterwards. [The comparison](REAL-DATABASES.md) lists what that means in practice.
 
 ## Locks
 
@@ -111,7 +115,11 @@ flowchart LR
 - `breaksOneAtATime` runs people one after another. If the rule breaks even then, the steps or the rule are wrong, not the timing.
 - Two people with six steps each have 12,870 timings, so `runToEnd` keeps one state instead of the whole history. Above 1,000 timings a fixed random sample is used, and the screen says so.
 
-Not possible yet: counting a list, as in the surprise order story.
+## Lists
+
+A list such as Orders is a group of rows: `orders:1`, `orders:2`. Counting is a range read, and adding writes a row that was not there before.
+
+A row that does not exist cannot be locked, so two people can both count 2 and both add a third. The usual way out is a lock on something that does exist. Every list therefore has one extra row, `orders_key`. On screen it is the key to the list: whoever has it may count and add, and everyone else who wants it waits. It only works if everybody asks for the key, exactly as in a real database.
 
 ## How it is tested
 
@@ -120,9 +128,9 @@ Not possible yet: counting a list, as in the surprise order story.
 - 2,000 random schedules at `SERIALIZABLE`. Each result must equal some one-at-a-time order, which is the definition of serializable.
 - 2,000 random schedules at `REPEATABLE READ`. None may show a dirty read, non-repeatable read, phantom or lost update.
 - Random clicking in the maker: whatever comes out must still save, draw, read as sentences and export.
-- Every timing played on a real PostgreSQL too, see [the comparison](POSTGRES.md). Run by hand, because it needs a database.
+- Every timing played on a real PostgreSQL and a real MySQL too, see [the comparison](REAL-DATABASES.md). Run by hand, because it needs a database.
 - Browser tests on desktop and phone sizes, including one that builds a movie booking from nothing.
 
 ## Share links
 
-The link holds the story id or the whole scenario somebody made, plus the level and steps, after the `#`, which browsers do not send to a server. Links are treated as untrusted. Each step is rebuilt from known fields, and anything unexpected opens the default lab with a notice.
+The link holds the story id or the whole scenario somebody made, plus the database, level and steps, after the `#`, which browsers do not send to a server. Links are treated as untrusted. Each step is rebuilt from known fields, and anything unexpected opens the default lab with a notice.
