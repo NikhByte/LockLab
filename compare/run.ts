@@ -1,39 +1,42 @@
 import { writeFileSync } from 'node:fs';
+import mysql from 'mysql2/promise';
 import pg from 'pg';
 import { LEVEL_ORDER, rewrites } from '../src/engine/challenges.ts';
 import { committedRows } from '../src/engine/mvcc.ts';
 import { ordersOf } from '../src/engine/orders.ts';
 import { createState, runToEnd } from '../src/engine/scheduler.ts';
 import { scenarios, type Scenario } from '../src/engine/scenarios.ts';
-import type { Level, Step, TxId } from '../src/engine/types.ts';
+import type { Db, Level, Step, TxId } from '../src/engine/types.ts';
 import { clickAround } from '../src/lib/clickAround.ts';
 import { compile } from '../src/lib/compile.ts';
 import { problemsIn } from '../src/lib/mine.ts';
 import { smarterOf } from '../src/lib/smarter.ts';
 import { templates } from '../src/lib/templates.ts';
-import { PgLab, type Result } from './lab.ts';
+import { MyLab, PgLab, type Lab, type Result } from './lab.ts';
 
-// Runs every timing of every story and template twice, once here and once on a real PostgreSQL,
+// Runs every timing of every story and template twice, once here and once on a real database,
 // and counts where the two end differently.
 //
 //   DATABASE_URL=postgres://user:password@localhost:5432/postgres npm run compare
+//   DATABASE_URL=mysql://user:password@localhost:3306 npm run compare
 //
 // It makes its own databases (locklab_compare_1 and up) and removes them again.
+// ONLY='The last seat' plays just the scenarios with that in their name, LIMIT=60 a sample of each.
 
 const WORKERS = 8;
 const LIMIT = Number(process.env.LIMIT ?? 1000);   // per scenario and level, a fixed random sample above this
 
-const connect = (database?: string) => () => new pg.Client({
-  ...(process.env.DATABASE_URL && { connectionString: process.env.DATABASE_URL }), ...(database && { database }),
-});
+const url = process.env.DATABASE_URL;
+const db: Db = url?.startsWith('mysql:') || process.env.MYSQL_SOCKET ? 'mysql' : 'postgres';
+const NAME = db === 'mysql' ? 'MySQL' : 'PostgreSQL';
 
 type Case = { name: string; sc: Scenario; steps: Step[]; level: Level; limit?: number };
 export type Row = {
   name: string; level: Level; tried: number;
   same: number; asBasic: number;                                // asBasic: the same as LockLab with basic protection
   badHere: number; badThere: number;
-  otherVictim: number; onlyHere: number; onlyThere: number;   // who got cancelled: somebody else, only in LockLab, only in PostgreSQL
-  raced: number;              // ended differently once, but the same when played again: somebody jumped the queue
+  otherVictim: number; onlyHere: number; onlyThere: number;   // who got cancelled: somebody else, only in LockLab, only in the real one
+  jumped: number;             // somebody who came later got the row first
   overlapped: number;         // endings that no one-at-a-time order explains, only counted with full protection
   examples: string[];
 };
@@ -53,13 +56,13 @@ const cases: Case[] = LEVEL_ORDER.flatMap((level) => [
   ...random.map(({ name, sc }) => ({ name, sc, steps: sc.steps, level, limit: 60 })),
   ...scenarios.flatMap((sc) => [{ name: sc.title, sc, steps: sc.steps, level }, { name: `${sc.title}, smarter`, sc, steps: rewrites[sc.id]!.solution, level }]),
   ...made.flatMap((sc) => {
-    const fix = smarterOf(sc);
+    const fix = smarterOf(sc, db);
     return [{ name: `${sc.title} (template)`, sc, steps: sc.steps, level }, ...(fix ? [{ name: `${sc.title} (template), smarter`, sc, steps: fix.steps, level }] : [])];
   }),
 ]);
 
 function here(sc: Scenario, order: Step[], level: Level): Result {
-  const end = runToEnd(createState(sc.rows, order, level));
+  const end = runToEnd(createState(sc.rows, order, level, db));
   const lost = Object.values(end.txs).filter((t) => t.status === 'ABORTED');
   const losers = end.events.flatMap((e) => e.deadlock?.victims ?? []);
   return { rows: committedRows(end), cancelled: Object.fromEntries(lost.map((t) => [t.id, losers.includes(t.id) ? 'deadlock' : 'cancelled'])) };
@@ -98,14 +101,24 @@ const pickedAnother = (a: Result, b: Result) => losersOf(a) !== '' && losersOf(b
 
 const isSame = (a: Result, b: Result) => rowsText(a) === rowsText(b) && who(a) === who(b);
 
-async function sameNextTime(lab: PgLab, sc: Scenario, order: Step[], level: Level, ours: Result): Promise<boolean> {
-  for (let i = 0; i < 3; i++) if (!isSame(ours, onlyUnwanted(order, await lab.play(sc, order, level)))) return false;
-  return true;
+// With three or more people, the real thing doesn't always serve those who wait for a row in the order they
+// came. That ends like a timing in which one of them asked a bit later or earlier, and like nothing else.
+function jumpedTheLine(sc: Scenario, order: Step[], level: Level, theirs: Result): boolean {
+  if (new Set(order.map((s) => s.tx)).size < 3) return false;
+  return order.some((moved, from) => {
+    const rest = order.toSpliced(from, 1);
+    const own = (s: Step) => s.tx === moved.tx;
+    const first = rest.slice(0, from).findLastIndex(own) + 1, next = rest.findIndex((s, i) => i >= from && own(s));
+    for (let to = first; to <= (next < 0 ? rest.length : next); to++) {
+      if (to !== from && isSame(onlyUnwanted(order, here(sc, rest.toSpliced(to, 0, moved), level)), theirs)) return true;
+    }
+    return false;
+  });
 }
 
-async function compareCase(lab: PgLab, { name, sc, steps, level, limit = LIMIT }: Case): Promise<Row> {
+async function compareCase(lab: Lab, { name, sc, steps, level, limit = LIMIT }: Case): Promise<Row> {
   await lab.setUp(sc, steps);
-  const row: Row = { name, level, tried: 0, same: 0, asBasic: 0, badHere: 0, badThere: 0, otherVictim: 0, onlyHere: 0, onlyThere: 0, raced: 0, overlapped: 0, examples: [] };
+  const row: Row = { name, level, tried: 0, same: 0, asBasic: 0, badHere: 0, badThere: 0, otherVictim: 0, onlyHere: 0, onlyThere: 0, jumped: 0, overlapped: 0, examples: [] };
   const alone = level === 'SERIALIZABLE' ? oneAtATime(sc, steps) : null;
   for (const order of ordersOf(steps, limit)) {
     const oursAll = here(sc, order, level), theirsAll = await lab.play(sc, order, level);
@@ -117,8 +130,8 @@ async function compareCase(lab: PgLab, { name, sc, steps, level, limit = LIMIT }
     if (isSame(ours, theirs)) row.same++;
     if (isSame(onlyUnwanted(order, here(sc, order, 'READ_COMMITTED')), theirs)) row.asBasic++;
     if (isSame(ours, theirs)) continue;
-    if (pickedAnother(oursAll, theirsAll)) row.otherVictim++;
-    else if (level !== 'SERIALIZABLE' && await sameNextTime(lab, sc, order, level, ours)) { row.raced++; continue; }
+    if (pickedAnother(oursAll, theirsAll)) { row.otherVictim++; if (level !== 'SERIALIZABLE') continue; }
+    else if (level !== 'SERIALIZABLE' && jumpedTheLine(sc, order, level, theirs)) { row.jumped++; continue; }
     else if (who(ours)) row.onlyHere++;
     else if (who(theirs)) row.onlyThere++;
     if (row.examples.length < 2) row.examples.push(`${order.map((s) => `${s.tx}:${s.op.kind}`).join(' ')} | here ${rowsText(ours)} ${who(ours) || '-'} | there ${rowsText(theirs)} ${JSON.stringify(theirs.cancelled)}`);
@@ -126,19 +139,37 @@ async function compareCase(lab: PgLab, { name, sc, steps, level, limit = LIMIT }
   return row;
 }
 
-const admin = connect()();
-await admin.connect();
-const version: string = (await admin.query('SHOW server_version')).rows[0].server_version;
+// The two need different ways to log in, to make databases and to throw them away. The rest is the same.
+type Server = { version: string; run: (sql: string) => Promise<unknown>; lab: (database: string) => Lab; dropSql: (database: string) => string; end: () => Promise<void> };
+
+async function connectPostgres(): Promise<Server> {
+  const connect = (database?: string) => new pg.Client({ ...(url && { connectionString: url }), ...(database && { database }) });
+  const admin = connect();
+  await admin.connect();
+  return {
+    version: (await admin.query('SHOW server_version')).rows[0].server_version, run: (sql) => admin.query(sql),
+    lab: (d) => new PgLab(() => connect(d)), dropSql: (d) => `DROP DATABASE IF EXISTS ${d} WITH (FORCE)`, end: () => admin.end(),
+  };
+}
+
+async function connectMysql(): Promise<Server> {
+  const options = url ? { uri: url } : { socketPath: process.env.MYSQL_SOCKET!, user: process.env.MYSQL_USER ?? 'root' };
+  const admin = await mysql.createConnection(options);
+  const [rows] = await admin.query<mysql.RowDataPacket[]>('SELECT version() AS version');
+  return { version: rows[0]!.version, run: (sql) => admin.query(sql), lab: (d) => new MyLab(options, d), dropSql: (d) => `DROP DATABASE IF EXISTS ${d}`, end: () => admin.end() };
+}
+
+const server = db === 'mysql' ? await connectMysql() : await connectPostgres();
 const databases = Array.from({ length: WORKERS }, (_, i) => `locklab_compare_${i + 1}`);
-const drop = async () => { for (const d of databases) await admin.query(`DROP DATABASE IF EXISTS ${d} WITH (FORCE)`); };
+const drop = async () => { for (const d of databases) await server.run(server.dropSql(d)); };
 
 const started = performance.now();
-const queue = [...cases], rows: Row[] = [];
+const queue = cases.filter((c) => c.name.includes(process.env.ONLY ?? '')), rows: Row[] = [];
 try {
   await drop();
-  for (const d of databases) await admin.query(`CREATE DATABASE ${d}`);
+  for (const d of databases) await server.run(`CREATE DATABASE ${d}`);
   await Promise.all(databases.map(async (d) => {
-    const lab = new PgLab(connect(d));
+    const lab = server.lab(d);
     await lab.open();
     for (let next = queue.shift(); next; next = queue.shift()) rows.push(await compareCase(lab, next));
     await lab.close();
@@ -148,28 +179,28 @@ try {
   throw error;
 } finally {
   await drop();
-  await admin.end();
+  await server.end();
 }
 
 rows.sort((a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level) || cases.findIndex((c) => c.name === a.name) - cases.findIndex((c) => c.name === b.name));
 const sum = (pick: (r: Row) => number, list = rows) => list.reduce((n, r) => n + pick(r), 0);
-console.log(`PostgreSQL ${version}, ${sum((r) => r.tried)} timings in ${Math.round((performance.now() - started) / 1000)}s`);
+console.log(`${NAME} ${server.version}, ${sum((r) => r.tried)} timings in ${Math.round((performance.now() - started) / 1000)}s`);
 for (const level of LEVEL_ORDER) {
   const at = rows.filter((r) => r.level === level);
   console.log(`\n${level}: ${sum((r) => r.same, at)} of ${sum((r) => r.tried, at)} end exactly the same, ${sum((r) => r.badHere, at)} go wrong here, ${sum((r) => r.badThere, at)} there`);
-  if (level === 'READ_UNCOMMITTED') console.log(`PostgreSQL ends like our READ_COMMITTED in ${sum((r) => r.asBasic, at)} of them`);
-  console.table(at.filter((r) => r.same < r.tried).map((r) => ({ name: r.name, tried: r.tried, same: r.same, badHere: r.badHere, badThere: r.badThere, otherVictim: r.otherVictim, raced: r.raced, onlyHere: r.onlyHere, onlyThere: r.onlyThere })));
+  if (level === 'READ_UNCOMMITTED' && db === 'postgres') console.log(`PostgreSQL ends like our READ_COMMITTED in ${sum((r) => r.asBasic, at)} of them`);
+  console.table(at.filter((r) => r.same < r.tried).map((r) => ({ name: r.name, tried: r.tried, same: r.same, badHere: r.badHere, badThere: r.badThere, otherVictim: r.otherVictim, jumped: r.jumped, onlyHere: r.onlyHere, onlyThere: r.onlyThere })));
 }
 
-// What LockLab promises: with basic and snapshot protection it behaves like PostgreSQL, except that
+// What LockLab promises: with basic and snapshot protection it behaves like the real one, except that
 // in a deadlock either one may be the loser. With full protection, both always end as if people had
-// gone one at a time.
+// gone one at a time. PostgreSQL has nothing below basic, MySQL does.
 const wrong = rows.filter((r) => {
-  if (r.level === 'READ_COMMITTED' || r.level === 'REPEATABLE_READ') return r.same + r.otherVictim + r.raced < r.tried;
+  if (r.level === 'READ_COMMITTED' || r.level === 'REPEATABLE_READ' || (r.level === 'READ_UNCOMMITTED' && db === 'mysql')) return r.same + r.otherVictim + r.jumped < r.tried;
   return r.level === 'SERIALIZABLE' && r.overlapped > 0;
 });
 for (const r of wrong) console.log(`\nNOT AS PROMISED: ${r.name} at ${r.level}\n${r.examples.join('\n')}`);
 console.log(wrong.length === 0 ? '\nEverything LockLab promises holds.' : `\n${wrong.length} promises broken.`);
 process.exitCode = wrong.length === 0 ? 0 : 1;
 
-if (process.env.OUT) writeFileSync(process.env.OUT, JSON.stringify({ version, rows }, null, 1));
+if (process.env.OUT) writeFileSync(process.env.OUT, JSON.stringify({ db, version: server.version, rows }, null, 1));
