@@ -74,7 +74,7 @@ This table is checked by the tests. LockLab does not retry a transaction that wa
 
 ## Is it like a real database?
 
-Yes, and it's checked. `npm run compare` plays every timing of every scenario on a real PostgreSQL as well, with one connection per person. With `READ COMMITTED` and `REPEATABLE READ`, exactly the same timings go wrong. [The full results](docs/POSTGRES.md) cover 25,060 timings.
+Yes, and it's checked. `npm run compare` plays every timing of every scenario on a real PostgreSQL as well, with one connection per person. With `READ COMMITTED` and `REPEATABLE READ`, every timing ends the same, except that a deadlock may have a different loser. [The full results](docs/POSTGRES.md) cover 25,060 timings.
 
 Three things are different:
 
