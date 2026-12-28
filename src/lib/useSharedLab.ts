@@ -8,6 +8,7 @@ export function openLabFromAddress(): boolean {
   const shared = fromHash(location.hash);
   if (shared === 'broken') return true;
   if (shared === 'none') return false;
+  useLabStore.getState().setDb(shared.db);
   if (shared.mine) usePlayground.getState().visit(shared.mine, shared.level, shared.steps);
   else {
     usePlayground.getState().leave();

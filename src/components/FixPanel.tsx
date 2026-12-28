@@ -1,7 +1,7 @@
 import { Camera, EyeOff, Shield, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { useMemo } from 'react';
-import type { Level } from '../engine/types.ts';
-import { LEVELS } from '../lib/cast.ts';
+import { DBS, type Level } from '../engine/types.ts';
+import { DATABASES, LEVELS } from '../lib/cast.ts';
 import { mineOf } from '../lib/compile.ts';
 import { sameLanes } from '../lib/editSteps.ts';
 import { scrollToId } from '../lib/scrollTo.ts';
@@ -14,12 +14,29 @@ const count = (n: number) => n.toLocaleString('en-IN');
 // four people can overlap in more ways than anyone wants to read digit by digit
 const roughly = (n: number) => (n < 1_000_000 ? count(n) : `about ${n.toLocaleString('en', { notation: 'compact', compactDisplay: 'long', maximumFractionDigits: 0 })}`);
 
+function Database() {
+  const db = useLabStore((s) => s.db);
+  const setDb = useLabStore((s) => s.setDb);
+  return (
+    <div role="group" aria-label="Database" className="flex gap-0.5 rounded-lg bg-sunken p-0.5">
+      {DBS.map((id) => (
+        <button key={id} type="button" aria-pressed={id === db} onClick={() => setDb(id)}
+          className="min-h-7 rounded-md px-2.5 text-sm font-medium text-muted hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm max-lg:min-h-11">{DATABASES[id].name}</button>
+      ))}
+    </div>
+  );
+}
+
 function Levels() {
   const level = useLabStore((s) => s.level);
+  const { name, usual } = DATABASES[useLabStore((s) => s.db)];
   const setLevel = useLabStore((s) => s.setLevel);
   return (
-    <fieldset>
-      <legend className="mb-2 font-semibold">Protection</legend>
+    <fieldset aria-labelledby="protection">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 id="protection" className="font-semibold">Protection</h3>
+        <Database />
+      </div>
       <div className="grid gap-1.5 sm:max-xl:grid-cols-2">
         {LEVELS.map((l) => {
           const Icon = ICONS[l.id];
@@ -28,8 +45,11 @@ function Levels() {
               <input type="radio" name="level" checked={l.id === level} onChange={() => setLevel(l.id)} aria-label={l.name}
                 className="absolute inset-0 cursor-pointer appearance-none rounded-xl outline-none" />
               <Icon className={`mt-0.5 size-5 shrink-0 ${l.id === level ? '' : 'text-muted'}`} aria-hidden="true" />
-              <span className="min-w-0">
-                <span className="block font-semibold">{l.name}</span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-semibold">{l.name}</span>
+                  {l.id === usual && <span className="text-sm text-muted">Usual in {name}</span>}
+                </span>
                 <span className="block text-sm leading-snug text-muted">{l.means}</span>
               </span>
             </label>
@@ -41,8 +61,8 @@ function Levels() {
 }
 
 function SmarterSteps() {
-  const { scenario, steps, setSteps } = useLabStore();
-  const smarter = useMemo(() => smarterOf(scenario), [scenario]);
+  const { scenario, steps, db, setSteps } = useLabStore();
+  const smarter = useMemo(() => smarterOf(scenario, db), [scenario, db]);
   if (!smarter) return null;   // nothing to improve, or nothing that would help
   const isOn = sameLanes(steps, smarter.steps);
   return (
@@ -57,12 +77,12 @@ function SmarterSteps() {
 }
 
 function EveryTiming() {
-  const { level, setSteps, play } = useLabStore();
+  const { level, db, setSteps, play } = useLabStore();
   const verdict = useVerdict();
   useRememberFixed(verdict, mineOf(useLabStore((s) => s.scenario)) === undefined);
   const { report, safe, sameJob, enough } = verdict;
   const share = (report.bad / report.tried) * 100;
-  const { onPostgres } = LEVELS.find((l) => l.id === level)!;
+  const note = DATABASES[db].notes[level];
   const lighter = LEVELS.find((l) => l.id === enough);
 
   return (
@@ -82,7 +102,7 @@ function EveryTiming() {
         {report.tried < report.total && `Picked at random from ${roughly(report.total)}. `}
         {report.bad > 0 && 'The same steps can overlap in many ways. A real fix works in all of them.'}
       </p>
-      {onPostgres && <p className="mt-0.5 text-sm leading-snug text-muted">{onPostgres}</p>}
+      {note && <p className="mt-0.5 text-sm leading-snug text-muted">{note}</p>}
       {report.example && (
         <button type="button" className="link mt-1 text-sm" onClick={() => { setSteps(report.example!); play(); scrollToId('top'); }}>Watch one go wrong</button>
       )}

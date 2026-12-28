@@ -3,7 +3,7 @@ import {
   Smartphone, Stethoscope, Store, Tag, Wallet, type LucideIcon,
 } from 'lucide-react';
 import type { Scenario } from '../engine/scenarios.ts';
-import type { AnomalyName, Level, Op, Step, TxId } from '../engine/types.ts';
+import type { AnomalyName, Db, Level, Op, Step, TxId } from '../engine/types.ts';
 
 // The engine talks about T1 and rows. People don't. This file gives every scenario its
 // characters and its everyday words, and nothing on the main screen says anything else.
@@ -209,15 +209,24 @@ export function cellOf(sc: Scenario, steps: Step[], key: string): Cell {
   return boardOf(sc, steps).flatMap((b) => b.cells).find((c) => c.key === key)!;
 }
 
-// onPostgres: where the real thing differs, checked by running every timing on both (npm run compare)
-export const LEVELS: { id: Level; name: string; means: string; term: string; onPostgres?: string }[] = [
-  { id: 'READ_UNCOMMITTED', name: 'None', means: 'Everyone sees everything, even unfinished changes.', term: 'Read uncommitted',
-    onPostgres: 'PostgreSQL uses Basic instead.' },
+export const LEVELS: { id: Level; name: string; means: string; term: string }[] = [
+  { id: 'READ_UNCOMMITTED', name: 'None', means: 'Everyone sees everything, even unfinished changes.', term: 'Read uncommitted' },
   { id: 'READ_COMMITTED', name: 'Basic', means: 'You only see finished changes.', term: 'Read committed' },
   { id: 'REPEATABLE_READ', name: 'Snapshot', means: 'You work from a photo of the data, taken at your first look.', term: 'Repeatable read' },
-  { id: 'SERIALIZABLE', name: 'Full', means: 'Whatever you look at stays still until you are done.', term: 'Serializable',
-    onPostgres: 'PostgreSQL cancels people more often here.' },
+  { id: 'SERIALIZABLE', name: 'Full', means: 'Whatever you look at stays still until you are done.', term: 'Serializable' },
 ];
+
+// What to know about the real ones, checked by running every timing on both (npm run compare).
+// usual: what you get when you don't ask for anything
+export const DATABASES: Record<Db, { name: string; usual: Level; notes: Partial<Record<Level, string>> }> = {
+  postgres: { name: 'PostgreSQL', usual: 'READ_COMMITTED', notes: {
+    READ_UNCOMMITTED: 'PostgreSQL uses Basic instead.',
+    SERIALIZABLE: 'PostgreSQL cancels people more often here.',
+  } },
+  mysql: { name: 'MySQL', usual: 'REPEATABLE_READ', notes: {
+    REPEATABLE_READ: 'In MySQL the photo is only for looking. A change goes through even if somebody else was faster.',
+  } },
+};
 
 export const PROBLEMS: Record<AnomalyName, { what: string; term: string }> = {
   DIRTY_READ: { what: 'It trusted a number that was never final.', term: 'dirty read' },

@@ -18,3 +18,11 @@ test('every line is either a comment or a whole statement', () => {
     for (const line of sqlScript(sc, sc.steps, 'SERIALIZABLE').split('\n')) expect(line).toMatch(/^$|^-- |;$/);
   }
 });
+
+test('for MySQL it starts the MySQL way', () => {
+  const sc = compile({ id: 'x', ...templates[0]!.make });
+  const sql = sqlScript(sc, sc.steps, 'REPEATABLE_READ', 'mysql');
+  expect(sql).toContain('-- The last seat, for MySQL');
+  expect(sql).toContain('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;\nSTART TRANSACTION;');
+  expect(sql).not.toContain('BEGIN');
+});

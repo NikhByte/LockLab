@@ -41,7 +41,7 @@ function Controls() {
 
 // After the last step: how it ended, and the one thing worth doing next.
 function Ending() {
-  const { scenario, steps, level, history, load, setLevel, setSteps, play } = useLabStore();
+  const { scenario, steps, level, db, history, load, setLevel, setSteps, play } = useLabStore();
   const verdict = useVerdict();
   const goal = goalOf(scenario, steps, history.at(-1)!, true);
   const setTab = usePlayground((s) => s.setTab);
@@ -50,8 +50,8 @@ function Ending() {
 
   const broken = goal.state === 'broken';
   // the weakest protection that would have helped, if any does
-  const cure = useMemo(() => (broken ? LEVEL_ORDER.slice(LEVEL_ORDER.indexOf(level) + 1).find((l) => neverGoesBad(scenario, steps, l)) : undefined), [broken, scenario, steps, level]);
-  const smarter = useMemo(() => (broken && !cure ? smarterOf(scenario) : null), [broken, cure, scenario]);
+  const cure = useMemo(() => (broken ? LEVEL_ORDER.slice(LEVEL_ORDER.indexOf(level) + 1).find((l) => neverGoesBad(scenario, steps, l, undefined, db)) : undefined), [broken, scenario, steps, level, db]);
+  const smarter = useMemo(() => (broken && !cure ? smarterOf(scenario, db) : null), [broken, cure, scenario, db]);
 
   const next = (): { label: string; onClick: () => void } | null => {
     if (cure) return { label: `Try ${LEVELS.find((l) => l.id === cure)!.name.toLowerCase()} protection`, onClick: act(() => setLevel(cure)) };

@@ -235,3 +235,25 @@ test('big screens are filled, and the whole story fits without scrolling', async
     }
   }
 });
+
+test('the same story can be played by the rules of MySQL', async ({ page, context, browser, isMobile }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const fix = page.getByRole('complementary', { name: 'Fix it' });
+  await fix.getByRole('radio', { name: 'Snapshot' }).check();
+  await expect(fix.getByText(/^All \d+ go well$/)).toBeVisible();
+  await expect(fix.getByText('Usual in PostgreSQL')).toBeVisible();
+  await fix.getByRole('button', { name: 'MySQL' }).click();
+  await expect(fix.getByText(/^\d+ of \d+ go wrong$/)).toBeVisible();   // the photo doesn't stop anybody there
+  await expect(fix.getByText('Usual in MySQL')).toBeVisible();
+  await expect(fix.getByText(/In MySQL the photo is only for looking/)).toBeVisible();
+  await fix.getByRole('radio', { name: 'Full' }).check();
+  await expect(fix.getByText(/^All \d+ go well$/)).toBeVisible();
+
+  // a copied link remembers which one
+  await page.getByRole('button', { name: 'Copy link' }).click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const other = await (await browser.newContext({ isMobile })).newPage();
+  await other.goto(link);
+  await expect(other.getByRole('button', { name: 'MySQL' })).toHaveAttribute('aria-pressed', 'true');
+  await other.close();
+});

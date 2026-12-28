@@ -12,8 +12,8 @@ export function ShareButton() {
   const unfinished = mine !== undefined && problemsIn(mine).length > 0;
 
   const share = async () => {
-    const { scenario, level, steps } = useLabStore.getState(), mine = mineOf(scenario);
-    const url = location.origin + location.pathname + toHash(mine ? { mine, level, steps } : { id: scenario.id, level, steps });
+    const { scenario, db, level, steps } = useLabStore.getState(), mine = mineOf(scenario);
+    const url = location.origin + location.pathname + toHash(mine ? { mine, db, level, steps } : { id: scenario.id, db, level, steps });
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);

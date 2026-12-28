@@ -177,3 +177,20 @@ test('an empty list that nobody adds to still works', () => {
   const edited: Step[] = [...sc.steps, { id: 99, tx: 'T1', op: { kind: 'WRITE', key: 'orders:7', value: 1 } }];
   expect(sceneOf(sc, edited, createState(sc.rows, edited, 'READ_COMMITTED'), undefined).blocks[0]!.cells).toHaveLength(1);
 });
+
+test('on MySQL every template goes wrong too, and every fix holds, in the usual protection as well', () => {
+  for (const mine of mines) {
+    const sc = compile(mine), fix = smarterOf(sc, 'mysql')!;
+    expect([mine.id, judge(sc, sc.steps, 'READ_COMMITTED', 'mysql').report.bad > 0]).toEqual([mine.id, true]);
+    for (const level of ['READ_COMMITTED', 'REPEATABLE_READ'] as const) {
+      const { safe, report } = judge(sc, fix.steps, level, 'mysql');
+      expect([mine.id, level, safe, report.kickedOut]).toEqual([mine.id, level, true, 0]);
+    }
+  }
+});
+
+test('a snapshot saves the last seat on PostgreSQL, but not on MySQL', () => {
+  const sc = compile(seat);
+  expect(judge(sc, sc.steps, 'REPEATABLE_READ', 'postgres').report.bad).toBe(0);
+  expect(judge(sc, sc.steps, 'REPEATABLE_READ', 'mysql').report.bad).toBeGreaterThan(0);
+});
