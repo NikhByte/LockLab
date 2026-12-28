@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, ArrowLeftRight, Banknote, CreditCard, Landmark, Play, RotateCcw, ShoppingCart, Smartphone, Stethoscope, Tag, type LucideIcon } from 'lucide-react';
-import { AbsoluteFill, Img, staticFile, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, Img, Sequence, staticFile, useCurrentFrame } from 'remotion';
 import { scenarios } from '../../../src/engine/scenarios.ts';
 import { castOf, rupees } from '../../../src/lib/cast.ts';
 import { tell } from '../../../src/lib/tell.ts';
@@ -19,7 +19,7 @@ function Machine({ tx, x, y, w, h, payAt }: { tx: TxId; x: number; y: number; w:
   return (
     <div style={{ position: 'absolute', left: x, top: y, width: w, height: h, scale: 0.86 + here * 0.14, opacity: Math.min(1, here * 1.5) }}>
       <div style={{ position: 'absolute', left: w * 0.13, width: w * 0.74, top: h * 0.6, height: h * 0.44, overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', left: 0, right: 0, height: 150, bottom: 0, translate: `0px ${-(1 - out) * 170}px`, borderRadius: 16, background: '#cfe9d3', border: '4px solid #1b6b36', color: '#1b6b36', display: 'grid', placeItems: 'center', fontSize: 56, fontWeight: 800, letterSpacing: '-0.02em' }}>₹5,000</div>
+        <div style={{ position: 'absolute', left: 0, right: 0, height: 150, bottom: 0, translate: `0px ${-(1 - out) * 245}px`, borderRadius: 16, background: '#cfe9d3', border: '4px solid #1b6b36', color: '#1b6b36', display: 'grid', placeItems: 'center', fontSize: 56, fontWeight: 800, letterSpacing: '-0.02em' }}>₹5,000</div>
       </div>
       <div style={{ position: 'absolute', inset: 0, height: h * 0.66, borderRadius: 34, border: `5px solid ${person.hue}`, background: person.tint, padding: 26, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 18, fontSize: 46, fontWeight: 700 }}>
@@ -32,12 +32,17 @@ function Machine({ tx, x, y, w, h, payAt }: { tx: TxId; x: number; y: number; w:
   );
 }
 
+// Starts with everything already there, because apps like to use the first frame as the cover.
 export function Hook() {
-  return <Scene night caption={<Caption name="Text" headline="Two ATMs. One account." sub="Both pay out. Nobody notices." />}><HookPicture /></Scene>;
+  return (
+    <Sequence from={-30} name="Already there">
+      <Scene night caption={<Caption name="Text" headline="Two ATMs. One account." sub="Both pay out. Nobody notices." />}><HookPicture /></Scene>
+    </Sequence>
+  );
 }
 function HookPicture() {
   const frame = useCurrentFrame(), look = useLook(), snap = useSnap(), { w, h } = useShape();
-  const mw = (w - 60) / 2, mh = 620, y = (h - 880) / 2 + 20, paid = 44, bad = snap(frame, paid + 16), shake = pulse(frame, paid + 16, 16) * Math.sin(frame * 2.2) * 10;
+  const mw = (w - 60) / 2, mh = 620, y = (h - 880) / 2 + 20, paid = 62, bad = snap(frame, paid + 16), shake = pulse(frame, paid + 16, 16) * Math.sin(frame * 2.2) * 10;
   const total = Math.round(steady(frame, paid, 16) * 10) * 1000;
   return (
     <>
