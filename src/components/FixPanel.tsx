@@ -55,11 +55,12 @@ function SmarterSteps() {
 }
 
 function EveryTiming() {
-  const { setSteps, play } = useLabStore();
+  const { level, setSteps, play } = useLabStore();
   const verdict = useVerdict();
   useRememberFixed(verdict, mineOf(useLabStore((s) => s.scenario)) === undefined);
   const { report, safe, sameJob, enough } = verdict;
   const share = (report.bad / report.tried) * 100;
+  const { onPostgres } = LEVELS.find((l) => l.id === level)!;
   const lighter = LEVELS.find((l) => l.id === enough);
 
   return (
@@ -79,6 +80,7 @@ function EveryTiming() {
         {report.tried < report.total && `Picked at random from ${count(report.total)}. `}
         {report.bad > 0 && 'The same steps can overlap in many ways. A real fix works in all of them.'}
       </p>
+      {onPostgres && <p className="mt-0.5 text-sm leading-snug text-muted">{onPostgres}</p>}
       {report.example && (
         <button type="button" className="link mt-1 text-sm" onClick={() => { setSteps(report.example!); play(); scrollToId('top'); }}>Watch one go wrong</button>
       )}

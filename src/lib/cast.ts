@@ -201,11 +201,14 @@ export function cellOf(sc: Scenario, steps: Step[], key: string): Cell {
   return boardOf(sc, steps).flatMap((b) => b.cells).find((c) => c.key === key)!;
 }
 
-export const LEVELS: { id: Level; name: string; means: string; term: string }[] = [
-  { id: 'READ_UNCOMMITTED', name: 'None', means: 'Everyone sees everything, even unfinished changes.', term: 'Read uncommitted' },
+// onPostgres: where the real thing differs, checked by running every timing on both (npm run compare)
+export const LEVELS: { id: Level; name: string; means: string; term: string; onPostgres?: string }[] = [
+  { id: 'READ_UNCOMMITTED', name: 'None', means: 'Everyone sees everything, even unfinished changes.', term: 'Read uncommitted',
+    onPostgres: 'PostgreSQL uses Basic instead.' },
   { id: 'READ_COMMITTED', name: 'Basic', means: 'You only see finished changes.', term: 'Read committed' },
   { id: 'REPEATABLE_READ', name: 'Snapshot', means: 'You work from a photo of the data, taken at your first look.', term: 'Repeatable read' },
-  { id: 'SERIALIZABLE', name: 'Full', means: 'Whatever you look at stays still until you are done.', term: 'Serializable' },
+  { id: 'SERIALIZABLE', name: 'Full', means: 'Whatever you look at stays still until you are done.', term: 'Serializable',
+    onPostgres: 'PostgreSQL cancels people more often here.' },
 ];
 
 export const PROBLEMS: Record<AnomalyName, { what: string; term: string }> = {

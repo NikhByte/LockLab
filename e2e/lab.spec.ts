@@ -138,6 +138,7 @@ test('protection and smarter steps each change the odds', async ({ page }) => {
   await protect(page, 'Full');
   await expect(page.getByText('All 252 go well')).toBeVisible();
   await expect(page.getByText('Snapshot protection would already be enough.')).toBeVisible();
+  await expect(page.getByText('PostgreSQL cancels people more often here')).toBeVisible();
 });
 
 test('the SQL, the locks and the editor are under the hood', async ({ page }) => {
